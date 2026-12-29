@@ -819,6 +819,7 @@ const ui = {
   bookType: "print",
   statsPeriod: "today",
   statsTaskFilter: "all",
+  copyRange: "1",
   selected7dDate: null,
   selectedHeatDate: null,
   quoteIndex: Math.floor(Math.random() * Math.max(1, state.quotes.length)),
@@ -2094,105 +2095,123 @@ function renderBody() {
   `;
 }
 
-function copyPeriodReport(days) {
-  const endDate = ui.selectedDate || todayStr();
-  const startDate = shiftDate(endDate, -(days - 1));
-  const inRange = ds => ds >= startDate && ds <= endDate;
+function buildDayReport(ds) {
+  const d = getDayRecord(ds, false);
+  const sleepH = calcSleepHours(d.sleepStart, d.sleepEnd);
+  const macros = sumDayMacros(d);
 
+  const daySessions = state.sessions.filter(s => s.date === ds);
   let dwMin = 0, swMin = 0, pMin = 0, pPages = 0, aMin = 0;
   const dwCats = {}, swCats = {};
-  const booksSet = new Set();
+  const readBooks = new Set();
 
-  state.sessions.forEach(s => {
-    if (!inRange(s.date)) return;
-    const mins = s.minutes || 0;
+  daySessions.forEach(s => {
     if (s.type === "work") {
       if (s.mode === "dw") {
-        dwMin += mins;
-        dwCats[s.categoryName] = (dwCats[s.categoryName] || 0) + mins;
+        dwMin += s.minutes || 0;
+        dwCats[s.categoryName] = (dwCats[s.categoryName] || 0) + (s.minutes || 0);
       } else {
-        swMin += mins;
-        swCats[s.categoryName] = (swCats[s.categoryName] || 0) + mins;
+        swMin += s.minutes || 0;
+        swCats[s.categoryName] = (swCats[s.categoryName] || 0) + (s.minutes || 0);
       }
     } else if (s.type === "print") {
-      pMin += mins;
+      pMin += s.minutes || 0;
       pPages += s.pages || 0;
-      if (s.taskTitle) booksSet.add(s.taskTitle);
+      if (s.taskTitle) readBooks.add(s.taskTitle);
     } else if (s.type === "audio") {
-      aMin += mins;
+      aMin += s.minutes || 0;
     }
   });
 
-  let sleepSum = 0, sleepDays = 0;
-  let energySum = 0, energyDays = 0;
-  let stepsSum = 0, stepsDays = 0;
-  let kcalSum = 0, kcalDays = 0;
-  let waterSum = 0, waterDays = 0;
-  const weights = [];
-  const habStats = {};
-  state.habitDefs.forEach(h => { habStats[h.id] = { yes: 0, no: 0 }; });
+  const hasHabit = state.habitDefs.some(h => d.habits?.[h.id]?.status);
+  const hasData = Boolean(
+    sleepH != null || d.sleepStart || d.sleepEnd || d.energy ||
+    d.weight != null || d.steps != null || d.waist || d.bodyFat || d.muscle ||
+    macros.kcal > 0 || d.waterMl > 0 || d.workout ||
+    daySessions.length > 0 || hasHabit
+  );
 
-  Object.keys(state.daily).sort().forEach(ds => {
-    if (!inRange(ds)) return;
-    const d = state.daily[ds];
-    const sh = calcSleepHours(d.sleepStart, d.sleepEnd);
-    if (sh != null) { sleepSum += sh; sleepDays++; }
-    if (d.energy) { energySum += d.energy; energyDays++; }
-    if (d.steps != null && d.steps > 0) { stepsSum += d.steps; stepsDays++; }
-    if (d.weight != null && !isNaN(d.weight)) weights.push(d.weight);
-    const mac = sumDayMacros(d);
-    if (mac.kcal > 0) { kcalSum += mac.kcal; kcalDays++; }
-    if (d.waterMl > 0) { waterSum += d.waterMl; waterDays++; }
-    state.habitDefs.forEach(h => {
-      const st = d.habits?.[h.id]?.status;
-      if (st === "yes") habStats[h.id].yes++;
-      else if (st === "no") habStats[h.id].no++;
-    });
-  });
+  const lines = [`Дата: ${ds} (${getWeekdayShort(ds)})`];
+  if (sleepH != null || d.energy) {
+    lines.push(`• Сон: ${d.sleepStart || "?"} – ${d.sleepEnd || "?"}${sleepH != null ? ` (${sleepH} ч)` : ""}${d.energy ? ` | Бодрость: ${d.energy}/10` : ""}`);
+  }
+  if (d.weight != null || d.steps != null) {
+    const parts = [];
+    if (d.weight != null) parts.push(`Вес: ${d.weight} кг`);
+    if (d.steps != null) parts.push(`Шаги: ${d.steps.toLocaleString("ru-RU")}`);
+    lines.push(`• ${parts.join(" | ")}`);
+  }
+  if (d.waist || d.bodyFat || d.muscle) {
+    const mp = [];
+    if (d.waist) mp.push(`Талия: ${d.waist} см`);
+    if (d.bodyFat) mp.push(`Жир: ${d.bodyFat}%`);
+    if (d.muscle) mp.push(`Мышцы: ${d.muscle} кг`);
+    lines.push(`• Замеры: ${mp.join(" | ")}`);
+  }
+  if (macros.kcal > 0 || d.waterMl > 0) {
+    lines.push(`• КБЖУ: ${macros.kcal} ккал (Б ${Math.round(macros.p)} / Ж ${Math.round(macros.f)} / У ${Math.round(macros.c)}) | Вода: ${(d.waterMl / 1000).toFixed(1)} / ${(state.settings.waterGoalMl / 1000).toFixed(1)} л`);
+  }
+  if (d.workout) lines.push(`• Тренировка: ${d.workout}`);
 
-  const label = days === 7 ? "Итог за неделю (7 дн.)" : `Итог за месяц (${days} дн.)`;
-  const lines = [`${label}: ${startDate} — ${endDate}`];
-
-  const fmtCat = obj => {
-    const arr = Object.entries(obj).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k}: ${fmtMin(v)}`);
+  const fmtCatBreakdown = obj => {
+    const arr = Object.entries(obj).map(([k, v]) => `${k}: ${v}м`);
     return arr.length ? ` (${arr.join(", ")})` : "";
   };
+  lines.push(`• Deep Work: ${dwMin} мин${fmtCatBreakdown(dwCats)}`);
+  lines.push(`• Поверхностная работа: ${swMin} мин${fmtCatBreakdown(swCats)}`);
+  const bkNames = Array.from(readBooks).join(", ");
+  lines.push(`• Чтение: ${pMin} мин / ${pPages} стр.${bkNames ? ` («${bkNames}»)` : ""}${aMin > 0 ? ` | Аудио: ${aMin} мин` : ""}`);
 
-  lines.push(`• Deep Work: ${fmtMin(dwMin)}${fmtCat(dwCats)}`);
-  lines.push(`• Поверхностная работа: ${fmtMin(swMin)}${fmtCat(swCats)}`);
-  lines.push(`• Чтение: ${fmtMin(pMin)} / ${pPages.toLocaleString("ru-RU")} стр.${booksSet.size ? ` (${Array.from(booksSet).join(", ")})` : ""}${aMin > 0 ? ` | Аудио: ${fmtMin(aMin)}` : ""}`);
-  if (sleepDays) lines.push(`• Сон (ср.): ${(sleepSum / sleepDays).toFixed(1)} ч${energyDays ? ` | Бодрость: ${(energySum / energyDays).toFixed(1)}/10` : ""}`);
-  if (stepsDays) lines.push(`• Шаги: ${stepsSum.toLocaleString("ru-RU")} (ср. ${Math.round(stepsSum / stepsDays).toLocaleString("ru-RU")}/д за ${stepsDays} дн.)`);
-  if (weights.length) {
-    const diff = +(weights[weights.length - 1] - weights[0]).toFixed(1);
-    const diffStr = weights.length >= 2 ? ` (${diff > 0 ? "+" : ""}${diff} кг)` : "";
-    lines.push(`• Вес: ${weights[0]} → ${weights[weights.length - 1]} кг${diffStr}`);
-  }
-  if (kcalDays || waterDays) {
-    const parts = [];
-    if (kcalDays) parts.push(`ср. ${Math.round(kcalSum / kcalDays)} ккал`);
-    if (waterDays) parts.push(`вода ср. ${(waterSum / waterDays / 1000).toFixed(2)} л`);
-    lines.push(`• Питание: ${parts.join(" | ")}`);
-  }
   const habParts = state.habitDefs.map(h => {
-    const s = habStats[h.id];
-    const tot = s.yes + s.no;
-    return tot > 0 ? `${h.name}: ${s.yes}/${tot} (${Math.round((s.yes / tot) * 100)}%)` : `${h.name}: нет данных`;
+    const r = d.habits?.[h.id];
+    if (!r) return `${h.name} — ?`;
+    if (r.status === "yes") return `${h.name} — Да`;
+    return `${h.name} — Нет${r.trigger ? ` (триггер: ${r.trigger})` : ""}`;
   });
   lines.push(`• Дисциплина: ${habParts.join(" | ")}`);
 
-  const text = lines.join("\n");
+  return { text: lines.join("\n"), hasData };
+}
+
+function copyPeriodReport(days) {
+  const endDate = ui.selectedDate || todayStr();
+  let text = "";
+  let title = "Итог дня";
+
+  if (days <= 1) {
+    text = buildDayReport(endDate).text;
+  } else {
+    const startDate = shiftDate(endDate, -(days - 1));
+    const blocks = [];
+    for (let i = days - 1; i >= 0; i--) {
+      const ds = shiftDate(endDate, -i);
+      const rep = buildDayReport(ds);
+      if (rep.hasData) blocks.push(rep.text);
+    }
+    title = days === 7 ? "Отчёт за неделю (7 дн.)" : `Отчёт за месяц (${days} дн.)`;
+    if (!blocks.length) {
+      showToast("Нет записей за период", `С ${startDate} по ${endDate} пока нет данных.`);
+      return;
+    }
+    text = `${title}: ${startDate} — ${endDate} (дней с данными: ${blocks.length})\n\n${blocks.join("\n\n---\n\n")}`;
+  }
+
   if (copyTextFallback(text)) {
-    showToast(`${label} скопирован!`, "Вставь его в заметку или чат.");
+    showToast(`${title} скопирован!`, "Можно сразу вставлять в нейронку или заметку.");
   } else {
     openModal(`
       <div class="row-between">
-        <div style="font-size:16px;font-weight:700">${label}</div>
+        <div style="font-size:16px;font-weight:700">${esc(title)}</div>
         <button class="icon-btn sm" onclick="closeModal()">×</button>
       </div>
-      <textarea readonly style="min-height:220px;font-size:13px!important">${esc(text)}</textarea>
+      <textarea readonly style="min-height:240px;font-size:13px!important">${esc(text)}</textarea>
     `);
   }
+}
+
+function copySelectedReport() {
+  const days = parseInt(ui.copyRange, 10) || 1;
+  copyPeriodReport(days);
 }
 
 function updateDailyField(field, value) {
@@ -2669,86 +2688,7 @@ function openDisciplineModal() {
 }
 
 function copyDailyReport() {
-  const ds = ui.selectedDate;
-  const d = getDayRecord(ds, false);
-  const sleepH = calcSleepHours(d.sleepStart, d.sleepEnd);
-  const macros = sumDayMacros(d);
-
-  const daySessions = state.sessions.filter(s => s.date === ds);
-  let dwMin = 0, swMin = 0, pMin = 0, pPages = 0, aMin = 0;
-  const dwCats = {}, swCats = {};
-  const readBooks = new Set();
-
-  daySessions.forEach(s => {
-    if (s.type === "work") {
-      if (s.mode === "dw") {
-        dwMin += s.minutes || 0;
-        dwCats[s.categoryName] = (dwCats[s.categoryName] || 0) + (s.minutes || 0);
-      } else {
-        swMin += s.minutes || 0;
-        swCats[s.categoryName] = (swCats[s.categoryName] || 0) + (s.minutes || 0);
-      }
-    } else if (s.type === "print") {
-      pMin += s.minutes || 0;
-      pPages += s.pages || 0;
-      if (s.taskTitle) readBooks.add(s.taskTitle);
-    } else if (s.type === "audio") {
-      aMin += s.minutes || 0;
-    }
-  });
-
-  const lines = [`Дата: ${ds}`];
-  if (sleepH != null || d.energy) {
-    lines.push(`• Сон: ${d.sleepStart || "?"} – ${d.sleepEnd || "?"}${sleepH != null ? ` (${sleepH} ч)` : ""}${d.energy ? ` | Бодрость: ${d.energy}/10` : ""}`);
-  }
-  if (d.weight != null || d.steps != null) {
-    const parts = [];
-    if (d.weight != null) parts.push(`Вес: ${d.weight} кг`);
-    if (d.steps != null) parts.push(`Шаги: ${d.steps.toLocaleString("ru-RU")}`);
-    lines.push(`• ${parts.join(" | ")}`);
-  }
-  if (d.waist || d.bodyFat || d.muscle) {
-    const mp = [];
-    if (d.waist) mp.push(`Талия: ${d.waist} см`);
-    if (d.bodyFat) mp.push(`Жир: ${d.bodyFat}%`);
-    if (d.muscle) mp.push(`Мышцы: ${d.muscle} кг`);
-    lines.push(`• Замеры: ${mp.join(" | ")}`);
-  }
-  if (macros.kcal > 0 || d.waterMl > 0) {
-    lines.push(`• КБЖУ: ${macros.kcal} ккал (Б ${Math.round(macros.p)} / Ж ${Math.round(macros.f)} / У ${Math.round(macros.c)}) | Вода: ${(d.waterMl / 1000).toFixed(1)} / ${(state.settings.waterGoalMl / 1000).toFixed(1)} л`);
-  }
-  if (d.workout) lines.push(`• Тренировка: ${d.workout}`);
-
-  const fmtCatBreakdown = obj => {
-    const arr = Object.entries(obj).map(([k, v]) => `${k}: ${v}м`);
-    return arr.length ? ` (${arr.join(", ")})` : "";
-  };
-  lines.push(`• Deep Work: ${dwMin} мин${fmtCatBreakdown(dwCats)}`);
-  lines.push(`• Поверхностная работа: ${swMin} мин${fmtCatBreakdown(swCats)}`);
-  const bkNames = Array.from(readBooks).join(", ");
-  lines.push(`• Чтение: ${pMin} мин / ${pPages} стр.${bkNames ? ` («${bkNames}»)` : ""}${aMin > 0 ? ` | Аудио: ${aMin} мин` : ""}`);
-
-  const habParts = state.habitDefs.map(h => {
-    const r = d.habits?.[h.id];
-    if (!r) return `${h.name} — ?`;
-    if (r.status === "yes") return `${h.name} — Да`;
-    return `${h.name} — Нет${r.trigger ? ` (триггер: ${r.trigger})` : ""}`;
-  });
-  lines.push(`• Дисциплина: ${habParts.join(" | ")}`);
-
-  const text = lines.join("\n");
-  const ok = copyTextFallback(text);
-  if (ok) {
-    showToast("Итог дня скопирован!", "Вставь его в заметку или чат.");
-  } else {
-    openModal(`
-      <div class="row-between">
-        <div style="font-size:16px;font-weight:700">Итог дня</div>
-        <button class="icon-btn sm" onclick="closeModal()">×</button>
-      </div>
-      <textarea readonly style="min-height:200px;font-size:13px!important">${esc(text)}</textarea>
-    `);
-  }
+  copyPeriodReport(1);
 }
 
 function renderStats() {
@@ -2758,10 +2698,13 @@ function renderStats() {
       <span class="date-bar-label" onclick="openDatePickerModal()">${formatDateRu(ui.selectedDate)}</span>
       <button class="icon-btn sm" onclick="changeDate(1)">›</button>
     </div>
-    <button class="btn green full" onclick="copyDailyReport()">📋 Скопировать итог дня</button>
-    <div class="grid-2">
-      <button class="btn sm" onclick="copyPeriodReport(7)">📅 Неделя (7 дн.)</button>
-      <button class="btn sm" onclick="copyPeriodReport(30)">🗓 Месяц (30 дн.)</button>
+    <div class="row" style="gap:8px">
+      <select id="stats-copy-range" style="flex:1;padding:9px 10px" onchange="ui.copyRange=this.value">
+        <option value="1" ${ui.copyRange === "1" ? "selected" : ""}>За день</option>
+        <option value="7" ${ui.copyRange === "7" ? "selected" : ""}>За неделю</option>
+        <option value="30" ${ui.copyRange === "30" ? "selected" : ""}>За месяц</option>
+      </select>
+      <button class="btn green" style="flex-shrink:0;white-space:nowrap" onclick="copySelectedReport()">📋 Скопировать итог</button>
     </div>
   `;
 
