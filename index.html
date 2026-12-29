@@ -515,9 +515,7 @@ const DEFAULT_QUOTES = [
 ];
 
 const DEFAULT_HABIT_DEFS = [
-  { id: "h_reels", name: "Без рилсов" },
-  { id: "h_fap", name: "Без мастурбации" },
-  { id: "h_nose", name: "Без ковыряния носа" }
+  { id: "h_reels", name: "Без рилсов" }
 ];
 
 const DEFAULT_FOODS = [
@@ -553,38 +551,31 @@ const DEFAULT_FOODS = [
 
 const DEFAULT_BLOCKS = [
   {
-    id: "b1", name: "Инвестиции + канал", color: "#38bdf8", quotaSec: 7200, doneSec: 0, selectedTaskId: "t1",
+    id: "b1", name: "Учёба", color: "#22c55e", quotaSec: 7200, doneSec: 0, selectedTaskId: "t1",
     tasks: [
-      { id: "t1", title: "Разбор отчётности эмитента", mode: "dw", spentSec: 0, done: false },
-      { id: "t2", title: "Пост / сценарий для канала", mode: "sw", spentSec: 0, done: false }
+      { id: "t1", title: "Подготовка к экзаменам / зачётам", mode: "dw", spentSec: 0, done: false },
+      { id: "t2", title: "Конспект и повторение", mode: "sw", spentSec: 0, done: false }
     ]
   },
   {
-    id: "b2", name: "Учёба / Экзамены", color: "#22c55e", quotaSec: 7200, doneSec: 0, selectedTaskId: "t3",
+    id: "b2", name: "Работа", color: "#38bdf8", quotaSec: 7200, doneSec: 0, selectedTaskId: "t3",
     tasks: [
-      { id: "t3", title: "Подготовка к экзаменам / зачётам", mode: "dw", spentSec: 0, done: false },
-      { id: "t4", title: "Конспект и повторение", mode: "sw", spentSec: 0, done: false }
+      { id: "t3", title: "Ключевые рабочие задачи", mode: "dw", spentSec: 0, done: false },
+      { id: "t4", title: "Коммуникация и рутина", mode: "sw", spentSec: 0, done: false }
     ]
   },
   {
-    id: "b3", name: "Олимпиада / Профиль", color: "#f59e0b", quotaSec: 7200, doneSec: 0, selectedTaskId: "t5",
+    id: "b3", name: "Программирование", color: "#a855f7", quotaSec: 7200, doneSec: 0, selectedTaskId: "t5",
     tasks: [
-      { id: "t5", title: "Решение кейсов и задач", mode: "dw", spentSec: 0, done: false },
-      { id: "t6", title: "Анализ ошибок", mode: "sw", spentSec: 0, done: false }
+      { id: "t5", title: "Написание кода и алгоритмы", mode: "dw", spentSec: 0, done: false },
+      { id: "t6", title: "Рефакторинг и изучение инструментов", mode: "sw", spentSec: 0, done: false }
     ]
   },
   {
-    id: "b4", name: "ИИ и Автоматизация", color: "#a855f7", quotaSec: 5400, doneSec: 0, selectedTaskId: "t7",
+    id: "b4", name: "Инвестирование", color: "#f59e0b", quotaSec: 7200, doneSec: 0, selectedTaskId: "t7",
     tasks: [
-      { id: "t7", title: "Сборка и тестирование инструментов", mode: "dw", spentSec: 0, done: false },
-      { id: "t8", title: "Изучение новых кейсов ИИ", mode: "sw", spentSec: 0, done: false }
-    ]
-  },
-  {
-    id: "b5", name: "Английский язык", color: "#ec4899", quotaSec: 5400, doneSec: 0, selectedTaskId: "t9",
-    tasks: [
-      { id: "t9", title: "Практика речи и рендеринг", mode: "dw", spentSec: 0, done: false },
-      { id: "t10", title: "Лексика и аудирование", mode: "sw", spentSec: 0, done: false }
+      { id: "t7", title: "Разбор отчётности эмитентов", mode: "dw", spentSec: 0, done: false },
+      { id: "t8", title: "Анализ портфеля и рынка", mode: "sw", spentSec: 0, done: false }
     ]
   }
 ];
@@ -704,6 +695,7 @@ function pluralDays(n) {
 function createDefaultState() {
   return {
     version: 3,
+    presetV31Applied: true,
     exportedAt: new Date().toISOString(),
     cycleNumber: 1,
     activeBlockId: "b1",
@@ -732,6 +724,7 @@ function normalizeState(raw) {
   if (!raw || typeof raw !== "object") return def;
   const merged = {
     version: 3,
+    presetV31Applied: true,
     exportedAt: raw.exportedAt || def.exportedAt,
     cycleNumber: Number.isFinite(raw.cycleNumber) ? raw.cycleNumber : def.cycleNumber,
     activeBlockId: raw.activeBlockId || def.activeBlockId,
@@ -745,6 +738,18 @@ function normalizeState(raw) {
     quotes: (Array.isArray(raw.quotes) && raw.quotes.length ? raw.quotes : def.quotes)
       .filter(q => q && q.author !== "Принцип дисциплины")
   };
+  if (!raw.presetV31Applied) {
+    merged.habitDefs = merged.habitDefs.filter(
+      h => h && h.id !== "h_fap" && h.id !== "h_nose" && h.name !== "Без мастурбации" && h.name !== "Без ковыряния носа"
+    );
+    if (!merged.habitDefs.length) merged.habitDefs = def.habitDefs;
+
+    const oldDefaultNames = ["Инвестиции + канал", "Учёба / Экзамены", "Олимпиада / Профиль", "ИИ и Автоматизация", "Английский язык"];
+    if (merged.blocks.some(b => b && oldDefaultNames.includes(b.name))) {
+      merged.blocks = def.blocks;
+      merged.activeBlockId = def.blocks[0].id;
+    }
+  }
   if (!merged.quotes.length) merged.quotes = def.quotes.slice();
   merged.blocks.forEach(b => {
     if (!Array.isArray(b.tasks)) b.tasks = [];
@@ -762,7 +767,12 @@ function loadState() {
   try {
     const str = localStorage.getItem(STORAGE_KEY);
     if (!str) return createDefaultState();
-    return normalizeState(JSON.parse(str));
+    const parsed = JSON.parse(str);
+    const normalized = normalizeState(parsed);
+    if (!parsed.presetV31Applied) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(normalized));
+    }
+    return normalized;
   } catch (e) {
     return createDefaultState();
   }
@@ -3165,9 +3175,7 @@ function toggleDemoData() {
       waterMl: 2750 + (i % 2) * 250,
       workout: i % 3 === 0 ? "Жим 63x11x4, Спина 59x12x4" : "",
       habits: {
-        h_reels: { status: i === 4 ? "no" : "yes", trigger: i === 4 ? "усталость" : "" },
-        h_fap: { status: "yes", trigger: "" },
-        h_nose: { status: i === 2 ? "no" : "yes", trigger: i === 2 ? "стресс" : "" }
+        h_reels: { status: i === 4 ? "no" : "yes", trigger: i === 4 ? "усталость" : "" }
       },
       meals: { breakfast: [], lunch: [], dinner: [], snack: [] }
     };
