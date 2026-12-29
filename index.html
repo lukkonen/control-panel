@@ -1903,118 +1903,118 @@ function openFinishBookModal(bookId) {
 
 function confirmFinishBook(bookId) {
   const bk = state.books.find(x => x.id === bookId);
-  if (!bk) return;
-  bk.notes = (document.getElementById("m-bk-notes").value || "").trim();
-  bk.status = "done";
-  if (bk.type === "print" && bk.totalPages) bk.currentPage = bk.totalPages;
-  if (runningTimer && runningTimer.kind === "book" && runningTimer.id === bookId) commitAudioBookTimer();
-  saveState();
-  closeModal();
-  renderBooks();
-  showToast("Книга завершена!", bk.title);
-}
+function copyPeriodReport(days) {
+  const endDate = ui.selectedDate || todayStr();
+  const startDate = shiftDate(endDate, -(days - 1));
+  const inRange = ds => ds >= startDate && ds <= endDate;
 
-function setBookStatus(bookId, status) {
-  const bk = state.books.find(x => x.id === bookId);
-  if (!bk) return;
-  bk.status = status;
-  saveState();
-  renderBooks();
-}
+  let dwMin = 0, swMin = 0, pMin = 0, pPages = 0, aMin = 0;
+  const dwCats = {}, swCats = {};
+  const booksSet = new Set();
 
-function moveBook(bookId, dir) {
-  const queueIds = state.books.filter(b => b.type === ui.bookType && b.status === "queue").map(b => b.id);
-  const pos = queueIds.indexOf(bookId);
-  const swapPos = pos + dir;
-  if (pos < 0 || swapPos < 0 || swapPos >= queueIds.length) return;
-  const idxA = state.books.findIndex(b => b.id === queueIds[pos]);
-  const idxB = state.books.findIndex(b => b.id === queueIds[swapPos]);
-  const tmp = state.books[idxA];
-  state.books[idxA] = state.books[idxB];
-  state.books[idxB] = tmp;
-  saveState();
-  renderBooks();
-}
-
-function askDeleteBook(bookId) {
-  const bk = state.books.find(x => x.id === bookId);
-  openConfirmModal("Удалить книгу?", `Удалить «${bk?.title || ""}» из списка?`, "Удалить", () => {
-    if (runningTimer && runningTimer.kind === "book" && runningTimer.id === bookId) {
-      runningTimer = null;
-      saveRunningTimer();
+  state.sessions.forEach(s => {
+    if (!inRange(s.date)) return;
+    const mins = s.minutes || 0;
+    if (s.type === "work") {
+      if (s.mode === "dw") {
+        dwMin += mins;
+        dwCats[s.categoryName] = (dwCats[s.categoryName] || 0) + mins;
+      } else {
+        swMin += mins;
+        swCats[s.categoryName] = (swCats[s.categoryName] || 0) + mins;
+      }
+    } else if (s.type === "print") {
+      pMin += mins;
+      pPages += s.pages || 0;
+      if (s.taskTitle) booksSet.add(s.taskTitle);
+    } else if (s.type === "audio") {
+      aMin += mins;
     }
-    state.books = state.books.filter(x => x.id !== bookId);
-    saveState();
-    renderBooks();
   });
-}
 
-// ============================================================
-// 8. TAB 3: ТЕЛО (BODY & HABITS)
-// ============================================================
-function changeDate(delta) {
-  ui.selectedDate = shiftDate(ui.selectedDate, delta);
-  renderAllVisible();
-}
+  let sleepSum = 0, sleepDays = 0;
+  let energySum = 0, energyDays = 0;
+  let stepsSum = 0, stepsDays = 0;
+  let kcalSum = 0, kcalDays = 0;
+  let waterSum = 0, waterDays = 0;
+  const weights = [];
+  const habStats = {};
+  state.habitDefs.forEach(h => { habStats[h.id] = { yes: 0, no: 0 }; });
 
-function openDatePickerModal() {
-  openModal(`
-    <div class="row-between">
-      <div style="font-size:16px;font-weight:700">Выбрать дату</div>
-      <button class="icon-btn sm" onclick="closeModal()">×</button>
-    </div>
-    <input id="m-date-pick" type="date" value="${ui.selectedDate}">
-    <div class="grid-2">
-      <button class="btn" onclick="ui.selectedDate=todayStr();closeModal();renderAllVisible()">Сегодня</button>
-      <button class="btn green" onclick="if(document.getElementById('m-date-pick').value){ui.selectedDate=document.getElementById('m-date-pick').value;closeModal();renderAllVisible()}">Перейти</button>
-    </div>
-  `);
-}
+  Object.keys(state.daily).sort().forEach(ds => {
+    if (!inRange(ds)) return;
+    const d = state.daily[ds];
+    const sh = calcSleepHours(d.sleepStart, d.sleepEnd);
+    if (sh != null) { sleepSum += sh; sleepDays++; }
+    if (d.energy) { energySum += d.energy; energyDays++; }
+    if (d.steps != null && d.steps > 0) { stepsSum += d.steps; stepsDays++; }
+    if (d.weight != null && !isNaN(d.weight)) weights.push(d.weight);
+    const mac = sumDayMacros(d);
+    if (mac.kcal > 0) { kcalSum += mac.kcal; kcalDays++; }
+    if (d.waterMl > 0) { waterSum += d.waterMl; waterDays++; }
+    state.habitDefs.forEach(h => {
+      const st = d.habits?.[h.id]?.status;
+      if (st === "yes") habStats[h.id].yes++;
+      else if (st === "no") habStats[h.id].no++;
+    });
+  });
 
-function getHabitCurrentStreak(habitId, upToDate) {
-  const keys = Object.keys(state.daily).filter(k => k <= upToDate).sort().reverse();
-  let streak = 0;
-  for (let i = 0; i < keys.length; i++) {
-    const st = state.daily[keys[i]]?.habits?.[habitId]?.status;
-    if (st === "yes") streak++;
-    else if (st === "no") break;
+  const label = days === 7 ? "Итог за неделю (7 дн.)" : `Итог за месяц (${days} дн.)`;
+  const lines = [`${label}: ${startDate} — ${endDate}`];
+
+  const fmtCat = obj => {
+    const arr = Object.entries(obj).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k}: ${fmtMin(v)}`);
+    return arr.length ? ` (${arr.join(", ")})` : "";
+  };
+
+  lines.push(`• Deep Work: ${fmtMin(dwMin)}${fmtCat(dwCats)}`);
+  lines.push(`• Поверхностная работа: ${fmtMin(swMin)}${fmtCat(swCats)}`);
+  lines.push(`• Чтение: ${fmtMin(pMin)} / ${pPages.toLocaleString("ru-RU")} стр.${booksSet.size ? ` (${Array.from(booksSet).join(", ")})` : ""}${aMin > 0 ? ` | Аудио: ${fmtMin(aMin)}` : ""}`);
+  if (sleepDays) lines.push(`• Сон (ср.): ${(sleepSum / sleepDays).toFixed(1)} ч${energyDays ? ` | Бодрость: ${(energySum / energyDays).toFixed(1)}/10` : ""}`);
+  if (stepsDays) lines.push(`• Шаги: ${stepsSum.toLocaleString("ru-RU")} (ср. ${Math.round(stepsSum / stepsDays).toLocaleString("ru-RU")}/д за ${stepsDays} дн.)`);
+  if (weights.length) {
+    const diff = +(weights[weights.length - 1] - weights[0]).toFixed(1);
+    const diffStr = weights.length >= 2 ? ` (${diff > 0 ? "+" : ""}${diff} кг)` : "";
+    lines.push(`• Вес: ${weights[0]} → ${weights[weights.length - 1]} кг${diffStr}`);
   }
-  return streak;
+  if (kcalDays || waterDays) {
+    const parts = [];
+    if (kcalDays) parts.push(`ср. ${Math.round(kcalSum / kcalDays)} ккал`);
+    if (waterDays) parts.push(`вода ср. ${(waterSum / waterDays / 1000).toFixed(2)} л`);
+    lines.push(`• Питание: ${parts.join(" | ")}`);
+  }
+  const habParts = state.habitDefs.map(h => {
+    const s = habStats[h.id];
+    const tot = s.yes + s.no;
+    return tot > 0 ? `${h.name}: ${s.yes}/${tot} (${Math.round((s.yes / tot) * 100)}%)` : `${h.name}: нет данных`;
+  });
+  lines.push(`• Дисциплина: ${habParts.join(" | ")}`);
+
+  const text = lines.join("\n");
+  if (copyTextFallback(text)) {
+    showToast(`${label} скопирован!`, "Вставь его в заметку или чат.");
+  } else {
+    openModal(`
+      <div class="row-between">
+        <div style="font-size:16px;font-weight:700">${label}</div>
+        <button class="icon-btn sm" onclick="closeModal()">×</button>
+      </div>
+      <textarea readonly style="min-height:220px;font-size:13px!important">${esc(text)}</textarea>
+    `);
+  }
 }
 
-function renderDateBar(containerId) {
-  document.getElementById(containerId).innerHTML = `
-    <button class="icon-btn sm" onclick="changeDate(-1)">‹</button>
-    <span class="date-bar-label" onclick="openDatePickerModal()">${formatDateRu(ui.selectedDate)}</span>
-    <button class="icon-btn sm" onclick="changeDate(1)">›</button>
-  `;
-}
-
-function renderBody() {
-  renderDateBar("body-date-bar");
-  const d = getDayRecord(ui.selectedDate, false);
-  const sleepH = calcSleepHours(d.sleepStart, d.sleepEnd);
-
-  document.getElementById("body-sleep-card").innerHTML = `
+function renderStats() {
+  document.getElementById("stats-report-card").innerHTML = `
     <div class="row-between">
-      <span class="label-caps">Сон и восстановление</span>
-      <span class="mono" style="font-size:13px;color:${sleepH >= 7.5 ? "var(--green)" : "var(--text-2)"}">${sleepH != null ? `${sleepH} ч` : "—"}</span>
+      <button class="icon-btn sm" onclick="changeDate(-1)">‹</button>
+      <span class="date-bar-label" onclick="openDatePickerModal()">${formatDateRu(ui.selectedDate)}</span>
+      <button class="icon-btn sm" onclick="changeDate(1)">›</button>
     </div>
+    <button class="btn green full" onclick="copyDailyReport()">📋 Скопировать итог дня</button>
     <div class="grid-2">
-      <div class="stack-sm" style="gap:4px">
-        <label class="dim">Отбой</label>
-        <input type="time" value="${d.sleepStart || ""}" onchange="updateDailyField('sleepStart', this.value)">
-      </div>
-      <div class="stack-sm" style="gap:4px">
-        <label class="dim">Подъём</label>
-        <input type="time" value="${d.sleepEnd || ""}" onchange="updateDailyField('sleepEnd', this.value)">
-      </div>
-    </div>
-    <div class="stack-sm" style="gap:4px">
-      <div class="row-between"><span class="dim">Бодрость утром</span><span class="dim mono">${d.energy ? `${d.energy}/10` : "—"}</span></div>
-      <div class="energy-grid">
-        ${[1,2,3,4,5,6,7,8,9,10].map(n => `<button class="energy-pill ${d.energy === n ? "active" : ""}" onclick="setEnergy(${n})">${n}</button>`).join("")}
-      </div>
+      <button class="btn sm" onclick="copyPeriodReport(7)">📅 Неделя (7 дн.)</button>
+      <button class="btn sm" onclick="copyPeriodReport(30)">🗓 Месяц (30 дн.)</button>
     </div>
   `;
 
