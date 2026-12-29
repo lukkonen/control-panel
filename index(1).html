@@ -1,0 +1,3276 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon.svg">
+  <meta name="theme-color" content="#0d0f12">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Control Panel">
+  <meta name="mobile-web-app-capable" content="yes">
+  <title>Control Panel</title>
+
+  <style>
+    :root {
+      --bg: #0d0f12;
+      --card: #151921;
+      --elev: #1c222d;
+      --border: #232a36;
+      --text: #f3f4f6;
+      --text-2: #9ca3af;
+      --text-3: #6b7280;
+
+      --green: #22c55e;
+      --sky: #38bdf8;
+      --amber: #f59e0b;
+      --purple: #a855f7;
+      --pink: #ec4899;
+      --red: #ef4444;
+
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --r: 16px;
+      --r-sm: 12px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html {
+      background: var(--bg);
+      -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      font-size: 15px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+      -webkit-tap-highlight-color: transparent;
+      overflow-x: clip;
+      min-height: 100vh;
+      min-height: 100dvh;
+    }
+
+    /* >= 16px prevents iOS Safari auto-zoom on input focus */
+    input, select, textarea {
+      font-family: inherit;
+      font-size: 16px !important;
+      color: var(--text);
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--r-sm);
+      padding: 10px 12px;
+      width: 100%;
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+    input:focus, select:focus, textarea:focus { border-color: #4b5563; }
+    input[type="checkbox"] {
+      width: 18px; height: 18px; padding: 0; accent-color: var(--green); cursor: pointer; flex-shrink: 0;
+    }
+    textarea { resize: vertical; min-height: 78px; }
+
+    button {
+      font-family: inherit; color: inherit; background: transparent; border: none; cursor: pointer;
+      user-select: none; -webkit-user-select: none;
+      transition: transform 0.12s ease, opacity 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
+    }
+    button:active { transform: scale(0.96); }
+    button:disabled { opacity: 0.35; pointer-events: none; }
+
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-variant-numeric: tabular-nums; }
+    .hidden { display: none !important; }
+    .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    .app-shell {
+      max-width: 560px;
+      width: 100%;
+      margin: 0 auto;
+      min-height: 100vh;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    /* Sticky Top Header */
+    .app-header {
+      position: sticky; top: 0; z-index: 30;
+      background: rgba(13, 15, 18, 0.92);
+      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: calc(10px + var(--safe-top)) 14px 10px;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .brand { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .brand-logo {
+      width: 28px; height: 28px; border-radius: 8px;
+      overflow: hidden; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .brand-title { font-size: 16px; font-weight: 700; letter-spacing: -0.02em; }
+
+    .header-right { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; justify-content: flex-end; }
+    .live-pill {
+      display: flex; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 12px;
+      background: rgba(34, 197, 94, 0.14); border: 1px solid rgba(34, 197, 94, 0.4);
+      color: #86efac; font-size: 12px; font-weight: 600; max-width: 210px; min-width: 0;
+    }
+    .live-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); flex-shrink: 0; animation: pulse 1.3s infinite; }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+
+    .icon-btn {
+      width: 36px; height: 36px; border-radius: 10px; background: var(--card); border: 1px solid var(--border);
+      display: inline-flex; align-items: center; justify-content: center; color: var(--text-2); flex-shrink: 0;
+    }
+    .icon-btn:hover { color: var(--text); border-color: #374151; }
+    .icon-btn.sm { width: 30px; height: 30px; border-radius: 8px; }
+    .icon-btn.danger { background: rgba(239, 68, 68, 0.12); border-color: rgba(239, 68, 68, 0.3); color: #f87171; }
+
+    /* Layout Helpers */
+    .app-main { flex: 1; padding: 14px 14px calc(86px + var(--safe-bottom)); }
+    .stack { display: flex; flex-direction: column; gap: 12px; }
+    .stack-sm { display: flex; flex-direction: column; gap: 8px; }
+    .row { display: flex; align-items: center; gap: 8px; }
+    .row-between { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .row-wrap { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+    .flex-1 { flex: 1; min-width: 0; }
+
+    /* Surfaces */
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: var(--r); padding: 14px; }
+    .card-btn { cursor: pointer; text-align: left; width: 100%; transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.12s ease; }
+    .card-btn:hover { border-color: #374151; background: var(--elev); }
+    .sub-box { background: var(--bg); border: 1px solid var(--border); border-radius: var(--r-sm); padding: 10px 12px; }
+    .divider { height: 1px; background: var(--border); margin: 4px 0; }
+    .hab-dot {
+      flex: 1; height: 24px; border-radius: 6px; font-size: 10px; font-weight: 700;
+      display: inline-flex; align-items: center; justify-content: center;
+      background: var(--elev); border: 1px solid var(--border); color: var(--text-3);
+    }
+    .hab-dot.yes { background: rgba(34, 197, 94, 0.18); border-color: rgba(34, 197, 94, 0.45); color: #4ade80; }
+    .hab-dot.no { background: rgba(239, 68, 68, 0.18); border-color: rgba(239, 68, 68, 0.45); color: #f87171; }
+
+    .label-caps { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-3); }
+    .muted { font-size: 12px; color: var(--text-2); }
+    .dim { font-size: 11px; color: var(--text-3); }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 9px 14px; border-radius: var(--r-sm); font-size: 13px; font-weight: 600;
+      background: var(--elev); border: 1px solid var(--border); color: var(--text);
+    }
+    .btn.sm { padding: 6px 10px; font-size: 12px; border-radius: 9px; }
+    .btn.xs { padding: 4px 8px; font-size: 11px; border-radius: 7px; }
+    .btn.primary { background: #f3f4f6; color: #0d0f12; border-color: #f3f4f6; }
+    .btn.green { background: var(--green); color: #052e16; border-color: var(--green); font-weight: 700; }
+    .btn.green-soft { background: rgba(34, 197, 94, 0.14); color: #4ade80; border-color: rgba(34, 197, 94, 0.35); }
+    .btn.amber { background: var(--amber); color: #1c1917; border-color: var(--amber); font-weight: 700; }
+    .btn.red-soft { background: rgba(239, 68, 68, 0.14); color: #f87171; border-color: rgba(239, 68, 68, 0.35); }
+    .btn.full { width: 100%; }
+
+    /* Badges */
+    .pill {
+      display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px; border-radius: 6px;
+      font-size: 10px; font-weight: 700; letter-spacing: 0.03em; border: 1px solid transparent; flex-shrink: 0;
+    }
+    .pill-dw { background: rgba(34, 197, 94, 0.16); color: #4ade80; border-color: rgba(34, 197, 94, 0.32); }
+    .pill-sw { background: rgba(245, 158, 11, 0.16); color: #fbbf24; border-color: rgba(245, 158, 11, 0.32); }
+    .pill-neutral { background: var(--elev); color: var(--text-2); border-color: var(--border); }
+
+    /* Progress Bars */
+    .prog-track { width: 100%; height: 6px; background: var(--elev); border-radius: 999px; overflow: hidden; }
+    .prog-track.sm { height: 5px; }
+    .prog-fill { height: 100%; border-radius: 999px; transition: width 0.25s ease; }
+
+    /* Segmented Control */
+    .segmented { display: grid; background: var(--card); border: 1px solid var(--border); border-radius: var(--r-sm); padding: 4px; gap: 4px; }
+    .segmented.cols-2 { grid-template-columns: 1fr 1fr; }
+    .segmented.cols-3 { grid-template-columns: 1fr 1fr 1fr; }
+    .segmented.cols-4 { grid-template-columns: repeat(4, 1fr); }
+    .seg-btn { padding: 7px 6px; border-radius: 9px; font-size: 12px; font-weight: 600; color: var(--text-2); text-align: center; }
+    .seg-btn.active { background: var(--text); color: var(--bg); }
+
+    /* Date Bar */
+    .date-bar {
+      display: flex; align-items: center; justify-content: space-between;
+      background: var(--card); border: 1px solid var(--border); border-radius: var(--r-sm); padding: 6px 8px;
+    }
+    .date-bar-label { font-size: 13px; font-weight: 700; color: var(--text); cursor: pointer; }
+
+    /* Accordion */
+    .accordion-content { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.22s ease; }
+    .accordion-content.open { grid-template-rows: 1fr; }
+    .accordion-inner { overflow: hidden; }
+
+    /* Block Cards */
+    .block-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: var(--r);
+      overflow: hidden; position: relative; transition: border-color 0.2s ease;
+    }
+    .block-stripe { position: absolute; left: 0; top: 0; bottom: 0; width: 4px; }
+    .block-head { padding: 14px 14px 14px 18px; }
+    .block-clock { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; }
+    .play-btn {
+      width: 44px; height: 44px; border-radius: 13px; display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0; background: var(--elev); border: 1px solid var(--border); color: var(--text);
+    }
+    .play-btn.active { background: #f3f4f6; color: #0d0f12; border-color: #f3f4f6; }
+    .play-btn.running { background: var(--amber); color: #1c1917; border-color: var(--amber); }
+    .play-btn.done { background: rgba(34, 197, 94, 0.14); color: var(--green); border-color: rgba(34, 197, 94, 0.35); }
+
+    .task-row {
+      display: flex; align-items: center; gap: 8px; padding: 8px 6px;
+      border-bottom: 1px solid rgba(35, 42, 54, 0.75);
+    }
+    .task-row:last-child { border-bottom: none; }
+    .task-row.selected { background: rgba(28, 34, 45, 0.95); border-radius: 10px; border-bottom-color: transparent; }
+    .radio-dot {
+      width: 18px; height: 18px; border-radius: 50%; border: 2px solid #4b5563;
+      display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .radio-dot.on { border-color: var(--green); }
+    .radio-dot.on::after { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--green); }
+
+    /* Energy 1..10 */
+    .energy-grid { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 4px; }
+    .energy-pill {
+      height: 34px; border-radius: 8px; background: var(--bg); border: 1px solid var(--border);
+      font-size: 12px; font-weight: 700; color: var(--text-2); display: flex; align-items: center; justify-content: center;
+    }
+    .energy-pill.active { background: var(--green); border-color: var(--green); color: #052e16; }
+
+    /* Habit toggles */
+    .habit-toggle {
+      padding: 6px 12px; border-radius: 9px; font-size: 12px; font-weight: 700;
+      background: var(--bg); border: 1px solid var(--border); color: var(--text-3);
+    }
+    .habit-toggle.yes { background: rgba(34, 197, 94, 0.2); border-color: var(--green); color: #4ade80; }
+    .habit-toggle.no { background: rgba(239, 68, 68, 0.2); border-color: var(--red); color: #f87171; }
+
+    /* Heatmap */
+    .heatmap-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; }
+    .heat-cell { aspect-ratio: 1 / 1; border-radius: 6px; border: 1px solid var(--border); background: var(--elev); cursor: pointer; padding: 0; }
+    .heat-cell.l1 { background: #14532d; border-color: #166534; }
+    .heat-cell.l2 { background: #15803d; border-color: #16a34a; }
+    .heat-cell.l3 { background: #22c55e; border-color: #4ade80; }
+    .heat-cell.l4 { background: #4ade80; border-color: #86efac; }
+    .heat-cell.selected { box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--text); }
+
+    /* Interactive 7-day stacked bars */
+    .bars-7d-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; padding-top: 6px; }
+    .bar-col {
+      display: flex; flex-direction: column; align-items: center; gap: 4px;
+      padding: 6px 2px; border-radius: 10px; border: 1px solid transparent;
+      background: transparent; cursor: pointer;
+    }
+    .bar-col:hover { background: rgba(255, 255, 255, 0.03); }
+    .bar-col.selected { background: var(--elev); border-color: #374151; }
+    .bar-col.selected .bar-day-lbl { color: var(--text); font-weight: 700; }
+    .bar-top-lbl { font-size: 10px; color: var(--text-2); height: 14px; line-height: 14px; white-space: nowrap; }
+    .bar-stack-track {
+      width: 100%; max-width: 26px; height: 86px; background: rgba(28, 34, 45, 0.9);
+      border-radius: 6px; display: flex; flex-direction: column-reverse; overflow: hidden;
+    }
+    .bar-day-lbl { font-size: 11px; color: var(--text-3); line-height: 1.2; text-align: center; }
+    .bar-detail-panel {
+      margin-top: 8px; padding: 12px; border-radius: var(--r-sm);
+      background: var(--bg); border: 1px solid var(--border);
+      animation: fadeSlide 0.18s ease;
+    }
+    @keyframes fadeSlide { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* Bottom Nav */
+    .bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 30;
+      background: rgba(13, 15, 18, 0.96); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border); padding-bottom: var(--safe-bottom);
+    }
+    .bottom-nav-inner { max-width: 560px; margin: 0 auto; display: grid; grid-template-columns: repeat(5, 1fr); height: 60px; }
+    .nav-item { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--text-3); font-size: 10px; font-weight: 600; }
+    .nav-item.active { color: var(--text); }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 50; background: rgba(0, 0, 0, 0.78);
+      backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+      display: none; align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box {
+      width: 100%; max-width: 440px; max-height: 88vh; overflow-y: auto;
+      background: var(--card); border: 1px solid var(--border); border-radius: 20px; padding: 18px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed; top: calc(14px + var(--safe-top)); left: 50%; transform: translate(-50%, -16px);
+      z-index: 60; width: calc(100vw - 28px); max-width: 400px;
+      background: rgba(28, 34, 45, 0.97); border: 1px solid #374151; border-radius: 14px; padding: 12px 14px;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55); opacity: 0; pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+    .swatch { width: 26px; height: 26px; border-radius: 50%; opacity: 0.7; }
+    .swatch.active { opacity: 1; box-shadow: 0 0 0 2px var(--card), 0 0 0 4px #ffffff; }
+  </style>
+</head>
+<body>
+
+<div class="app-shell">
+  <!-- TOP HEADER -->
+  <header class="app-header">
+    <div class="brand">
+      <div class="brand-logo" aria-hidden="true">
+        <svg width="28" height="28" viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="hdr_logo_bg" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#161b24"/>
+              <stop offset="100%" stop-color="#0b0d11"/>
+            </linearGradient>
+          </defs>
+          <rect width="512" height="512" rx="112" fill="url(#hdr_logo_bg)"/>
+          <rect x="12" y="12" width="488" height="488" rx="102" fill="none" stroke="#232a36" stroke-width="12"/>
+          <g fill="none" stroke-width="38" stroke-linecap="round">
+            <circle cx="256" cy="256" r="150" stroke="#38bdf8" stroke-dasharray="134 810" transform="rotate(-90 256 256)"/>
+            <circle cx="256" cy="256" r="150" stroke="#22c55e" stroke-dasharray="134 810" transform="rotate(-18 256 256)"/>
+            <circle cx="256" cy="256" r="150" stroke="#f59e0b" stroke-dasharray="134 810" transform="rotate(54 256 256)"/>
+            <circle cx="256" cy="256" r="150" stroke="#a855f7" stroke-dasharray="134 810" transform="rotate(126 256 256)"/>
+            <circle cx="256" cy="256" r="150" stroke="#ec4899" stroke-dasharray="134 810" transform="rotate(198 256 256)"/>
+          </g>
+          <circle cx="256" cy="256" r="54" fill="#f8fafc"/>
+          <circle cx="256" cy="256" r="22" fill="#0d0f12"/>
+        </svg>
+      </div>
+      <span class="brand-title">Control Panel</span>
+    </div>
+    <div class="header-right">
+      <button id="hdr-live-pill" class="live-pill hidden" onclick="jumpToActiveTimer()">
+        <span class="live-dot"></span>
+        <span id="hdr-live-name" class="truncate"></span>
+        <span id="hdr-live-time" class="mono" style="flex-shrink:0"></span>
+      </button>
+      <button class="icon-btn" onclick="openSettingsModal()" aria-label="Настройки" title="Настройки">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- MAIN CONTENT -->
+  <main class="app-main">
+    <!-- TAB 1: КРУГ -->
+    <section id="tab-cycle" class="stack">
+      <div class="card stack-sm">
+        <div class="row-between">
+          <div class="row">
+            <span id="cycle-badge" class="pill pill-neutral" style="font-size:12px;padding:4px 9px;color:var(--text)">Круг №1</span>
+            <span id="cycle-today-lbl" class="muted mono">Сегодня: 0м</span>
+          </div>
+          <div class="row">
+            <button class="btn sm" onclick="openBlockModal()">+ Блок</button>
+            <button class="icon-btn sm" onclick="askResetCycle()" title="Сбросить прогресс круга">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+            </button>
+          </div>
+        </div>
+        <div class="row-between" style="font-size:12px">
+          <span class="muted">Прогресс круга</span>
+          <span class="mono"><strong id="cycle-spent-lbl">0:00 / 9:00</strong> · <span id="cycle-pct-lbl" style="color:var(--green);font-weight:700">0%</span></span>
+        </div>
+        <div class="prog-track"><div id="cycle-bar" class="prog-fill" style="width:0%;background:var(--green)"></div></div>
+      </div>
+
+      <div id="cycle-blocks-list" class="stack"></div>
+      <div id="quote-card" class="card stack-sm"></div>
+    </section>
+
+    <!-- TAB 2: КНИГИ -->
+    <section id="tab-books" class="stack hidden">
+      <div class="segmented cols-2">
+        <button id="bk-tab-print" class="seg-btn" onclick="setBookType('print')">📖 Печатные</button>
+        <button id="bk-tab-audio" class="seg-btn" onclick="setBookType('audio')">🎧 Аудиокниги</button>
+      </div>
+      <div class="row-between">
+        <span class="label-caps">Сейчас в процессе</span>
+        <button class="btn sm" onclick="openBookModal()">+ Добавить книгу</button>
+      </div>
+      <div id="books-reading-list" class="stack"></div>
+      <div class="stack-sm">
+        <span class="label-caps">План / Очередь</span>
+        <div id="books-queue-list" class="stack-sm"></div>
+      </div>
+      <div class="stack-sm">
+        <span class="label-caps">Завершено</span>
+        <div id="books-done-list" class="stack-sm"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: ТЕЛО -->
+    <section id="tab-body" class="stack hidden">
+      <div id="body-date-bar" class="date-bar"></div>
+      <div id="body-sleep-card" class="card stack-sm"></div>
+      <div id="body-metrics-card" class="card stack-sm"></div>
+      <div id="body-habits-card" class="card stack-sm"></div>
+      <div id="body-workout-card" class="card stack-sm"></div>
+    </section>
+
+    <!-- TAB 4: ЕДА -->
+    <section id="tab-food" class="stack hidden">
+      <div id="food-date-bar" class="date-bar"></div>
+      <div id="food-macros-card" class="card stack-sm"></div>
+      <div id="food-water-card" class="card stack-sm"></div>
+      <div id="food-meals-list" class="stack"></div>
+    </section>
+
+    <!-- TAB 5: СТАТ. -->
+    <section id="tab-stats" class="stack hidden">
+      <div id="stats-report-card" class="card stack-sm"></div>
+
+      <div class="segmented cols-3">
+        <button id="st-per-today" class="seg-btn" onclick="setStatsPeriod('today')">Сегодня</button>
+        <button id="st-per-7d" class="seg-btn" onclick="setStatsPeriod('7d')">7 дней</button>
+        <button id="st-per-all" class="seg-btn" onclick="setStatsPeriod('all')">Всё время</button>
+      </div>
+
+      <div id="stats-rank-card" class="card stack-sm"></div>
+      <div id="stats-kpi-grid" class="grid-2"></div>
+      <div id="stats-weight-card" class="card stack-sm"></div>
+      <div id="stats-donut-card" class="card stack-sm"></div>
+      <div id="stats-7d-card" class="card stack-sm"></div>
+      <div id="stats-heatmap-card" class="card stack-sm"></div>
+      <div id="stats-tasks-card" class="card stack-sm"></div>
+      <div id="stats-log-card" class="card stack-sm"></div>
+    </section>
+  </main>
+
+  <!-- BOTTOM NAVIGATION -->
+  <nav class="bottom-nav">
+    <div class="bottom-nav-inner">
+      <button id="nav-cycle" class="nav-item active" onclick="switchTab('cycle')">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>
+        <span>Круг</span>
+      </button>
+      <button id="nav-books" class="nav-item" onclick="switchTab('books')">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></svg>
+        <span>Книги</span>
+      </button>
+      <button id="nav-body" class="nav-item" onclick="switchTab('body')">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+        <span>Тело</span>
+      </button>
+      <button id="nav-food" class="nav-item" onclick="switchTab('food')">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg>
+        <span>Еда</span>
+      </button>
+      <button id="nav-stats" class="nav-item" onclick="switchTab('stats')">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+        <span>Стат.</span>
+      </button>
+    </div>
+  </nav>
+</div>
+
+<!-- MODAL -->
+<div id="modal-backdrop" class="modal-backdrop" onclick="if(event.target===this) closeModal()">
+  <div id="modal-box" class="modal-box stack"></div>
+</div>
+
+<!-- TOAST -->
+<div id="toast" class="toast">
+  <div id="toast-title" style="font-weight:700;font-size:13px"></div>
+  <div id="toast-body" class="muted" style="margin-top:2px"></div>
+</div>
+
+<script>
+// ============================================================
+// 1. CONSTANTS, DEFAULTS & EXACT SCHEMA (control_panel_v3)
+// ============================================================
+const STORAGE_KEY = "control_panel_v3";
+const TIMER_KEY = "control_panel_v3_timer";
+const BLOCK_COLORS = ["#38bdf8", "#22c55e", "#f59e0b", "#a855f7", "#ec4899", "#ef4444", "#14b8a6", "#6366f1"];
+const MEAL_DEFS = [
+  { key: "breakfast", label: "Завтрак", icon: "🌅" },
+  { key: "lunch", label: "Обед", icon: "☀️" },
+  { key: "dinner", label: "Ужин", icon: "🌙" },
+  { key: "snack", label: "Перекус", icon: "🍎" }
+];
+
+const DEFAULT_QUOTES = [
+  { text: "Пусть разум твой всегда будет сконцентрирован на текущей задаче, пусть игнорирует всё остальное.", author: "Марк Аврелий" },
+  { text: "Не позволяй разуму распыляться на многое. Думай о настоящем и спрашивай себя, как справиться с текущим делом.", author: "Марк Аврелий" },
+  { text: "Истинная дисциплина состоит в том, чтобы потратить лучшие часы жизни на достижение первоочередных целей.", author: "Кэл Ньюпорт" },
+  { text: "Маленькие, выверенные поступки + Системность + Время = Радикальные перемены.", author: "Даррен Харди" },
+  { text: "Не столь многое мучит нас, сколь многое пугает: мы страдаем больше в воображении, чем в действительности.", author: "Сенека" },
+  { text: "Если человек посвящает своё время сбору фактов и делает это объективно, беспокойство исчезает в свете знания.", author: "Дейл Карнеги" },
+  { text: "Я слишком занят, чтобы иметь время для беспокойства.", author: "Уинстон Черчилль" },
+  { text: "Ни былой, ни грядущей минуте не верь, верь минуте текущей — будь счастлив теперь.", author: "Омар Хайям" },
+  { text: "Одна песчинка — в единицу времени, одно дело — в определённый промежуток времени.", author: "Дейл Карнеги" },
+  { text: "Спокойствие духа есть у того, у кого порядок в душе — единственном, что по-настоящему принадлежит тебе.", author: "Марк Аврелий" },
+  { text: "Поутру, когда медлишь вставать, пусть под рукой будет мысль: просыпаюсь на человеческое дело.", author: "Марк Аврелий" },
+  { text: "Единственный пункт, который госпожа Удача не может контролировать, — это ваше поведение.", author: "Эпиктет" },
+  { text: "Не останавливайтесь, когда устали. Остановитесь, когда закончите.", author: "Дэвид Гоггинс" },
+  { text: "Северный ветер создал викингов.", author: "Пословица" }
+];
+
+const DEFAULT_HABIT_DEFS = [
+  { id: "h_reels", name: "Без рилсов" }
+];
+
+const DEFAULT_FOODS = [
+  { id: "f1", name: "Куриная грудка (сырая)", unit: "100g", kcal: 113, p: 23.6, f: 1.9, c: 0.4 },
+  { id: "f2", name: "Куриная грудка (варёная/гриль)", unit: "100g", kcal: 155, p: 31, f: 3.2, c: 0 },
+  { id: "f3", name: "Индейка филе", unit: "100g", kcal: 115, p: 24, f: 1.8, c: 0 },
+  { id: "f4", name: "Говядина постная", unit: "100g", kcal: 158, p: 22, f: 7.5, c: 0 },
+  { id: "f5", name: "Лосось / Сёмга", unit: "100g", kcal: 208, p: 20, f: 13, c: 0 },
+  { id: "f6", name: "Тунец в собств. соку", unit: "100g", kcal: 96, p: 21, f: 1, c: 0 },
+  { id: "f7", name: "Яйцо куриное (С1)", unit: "pcs", kcal: 78, p: 6.5, f: 5.5, c: 0.6 },
+  { id: "f8", name: "Творог 5%", unit: "100g", kcal: 121, p: 17.2, f: 5, c: 1.8 },
+  { id: "f9", name: "Творог обезжиренный", unit: "100g", kcal: 71, p: 16.5, f: 0.1, c: 1.3 },
+  { id: "f10", name: "Греческий йогурт 2%", unit: "100g", kcal: 66, p: 8, f: 2, c: 4 },
+  { id: "f11", name: "Молоко 2.5%", unit: "100g", kcal: 52, p: 2.9, f: 2.5, c: 4.7 },
+  { id: "f12", name: "Сыр твёрдый", unit: "100g", kcal: 350, p: 25, f: 27, c: 0 },
+  { id: "f13", name: "Протеин сывороточный (скуп)", unit: "pcs", kcal: 120, p: 24, f: 1.8, c: 2.5 },
+  { id: "f14", name: "Овсянка сухая", unit: "100g", kcal: 352, p: 12.3, f: 6.2, c: 61.8 },
+  { id: "f15", name: "Гречка сухая", unit: "100g", kcal: 343, p: 13.3, f: 3.4, c: 71.5 },
+  { id: "f16", name: "Рис белый сухой", unit: "100g", kcal: 344, p: 6.7, f: 0.7, c: 78.9 },
+  { id: "f17", name: "Макароны тв. сортов (сухие)", unit: "100g", kcal: 350, p: 13, f: 1.5, c: 71 },
+  { id: "f18", name: "Картофель", unit: "100g", kcal: 77, p: 2, f: 0.1, c: 17 },
+  { id: "f19", name: "Хлеб цельнозерновой (ломтик)", unit: "pcs", kcal: 75, p: 3, f: 1, c: 13.5 },
+  { id: "f20", name: "Банан (1 шт)", unit: "pcs", kcal: 105, p: 1.3, f: 0.4, c: 27 },
+  { id: "f21", name: "Яблоко (1 шт)", unit: "pcs", kcal: 85, p: 0.4, f: 0.3, c: 21 },
+  { id: "f22", name: "Огурцы свежие", unit: "100g", kcal: 15, p: 0.8, f: 0.1, c: 2.8 },
+  { id: "f23", name: "Помидоры свежие", unit: "100g", kcal: 20, p: 1.1, f: 0.2, c: 3.8 },
+  { id: "f24", name: "Авокадо", unit: "100g", kcal: 160, p: 2, f: 14.7, c: 1.8 },
+  { id: "f25", name: "Оливковое масло (ст.л.)", unit: "pcs", kcal: 119, p: 0, f: 13.5, c: 0 },
+  { id: "f26", name: "Миндаль / Орехи", unit: "100g", kcal: 579, p: 21.2, f: 49.9, c: 21.6 },
+  { id: "f27", name: "Арахисовая паста", unit: "100g", kcal: 588, p: 25, f: 50, c: 20 },
+  { id: "f28", name: "Тёмный шоколад 70%+", unit: "100g", kcal: 545, p: 7.8, f: 35, c: 46 }
+];
+
+const DEFAULT_BLOCKS = [
+  {
+    id: "b1", name: "Учёба", color: "#22c55e", quotaSec: 7200, doneSec: 0, selectedTaskId: "t1",
+    tasks: [
+      { id: "t1", title: "Подготовка к экзаменам / зачётам", mode: "dw", spentSec: 0, done: false },
+      { id: "t2", title: "Конспект и повторение", mode: "sw", spentSec: 0, done: false }
+    ]
+  },
+  {
+    id: "b2", name: "Работа", color: "#38bdf8", quotaSec: 7200, doneSec: 0, selectedTaskId: "t3",
+    tasks: [
+      { id: "t3", title: "Ключевые рабочие задачи", mode: "dw", spentSec: 0, done: false },
+      { id: "t4", title: "Коммуникация и рутина", mode: "sw", spentSec: 0, done: false }
+    ]
+  },
+  {
+    id: "b3", name: "Программирование", color: "#a855f7", quotaSec: 7200, doneSec: 0, selectedTaskId: "t5",
+    tasks: [
+      { id: "t5", title: "Написание кода и алгоритмы", mode: "dw", spentSec: 0, done: false },
+      { id: "t6", title: "Рефакторинг и изучение инструментов", mode: "sw", spentSec: 0, done: false }
+    ]
+  },
+  {
+    id: "b4", name: "Инвестирование", color: "#f59e0b", quotaSec: 7200, doneSec: 0, selectedTaskId: "t7",
+    tasks: [
+      { id: "t7", title: "Разбор отчётности эмитентов", mode: "dw", spentSec: 0, done: false },
+      { id: "t8", title: "Анализ портфеля и рынка", mode: "sw", spentSec: 0, done: false }
+    ]
+  }
+];
+
+const DEFAULT_BOOKS = [
+  { id: "bk1", type: "print", title: "Разумный инвестор", author: "Бенджамин Грэм", status: "reading", totalPages: 568, currentPage: 0, spentSec: 0, notes: "" },
+  { id: "bk2", type: "audio", title: "Наедине с собой", author: "Марк Аврелий", status: "reading", totalPages: 0, currentPage: 0, spentSec: 0, notes: "" }
+];
+
+// ============================================================
+// 2. UTILITY & FORMATTING HELPERS
+// ============================================================
+function uid(prefix = "id") {
+  return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
+}
+
+function esc(str) {
+  return String(str == null ? "" : str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function todayStr() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+function shiftDate(dateStr, deltaDays) {
+  const [y, m, d] = dateStr.split("-").map(Number);
+  const dt = new Date(y, m - 1, d + deltaDays);
+  return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`;
+}
+
+function formatDateRu(dateStr) {
+  if (!dateStr) return "";
+  const t = todayStr();
+  const [y, m, d] = dateStr.split("-").map(Number);
+  const months = ["янв", "фев", "мар", "апр", "мая", "июн", "июл", "авг", "сен", "окт", "ноя", "дек"];
+  const mName = months[(m - 1) % 12] || "";
+  if (dateStr === t) return `Сегодня, ${d} ${mName}`;
+  if (dateStr === shiftDate(t, -1)) return `Вчера, ${d} ${mName}`;
+  return `${d} ${mName} ${y}`;
+}
+
+function getWeekdayShort(dateStr) {
+  const [y, m, d] = dateStr.split("-").map(Number);
+  const days = ["Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"];
+  return days[new Date(y, m - 1, d).getDay()];
+}
+
+function calcSleepHours(start, end) {
+  if (!start || !end || !start.includes(":") || !end.includes(":")) return null;
+  const [sh, sm] = start.split(":").map(Number);
+  const [eh, em] = end.split(":").map(Number);
+  if ([sh, sm, eh, em].some(isNaN)) return null;
+  let diff = (eh * 60 + em) - (sh * 60 + sm);
+  if (diff < 0) diff += 24 * 60;
+  return +(diff / 60).toFixed(1);
+}
+
+function fmtClock(sec) {
+  const s = Math.max(0, Math.floor(sec || 0));
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const r = s % 60;
+  if (h > 0) return `${h}:${String(m).padStart(2, "0")}:${String(r).padStart(2, "0")}`;
+  return `${String(m).padStart(2, "0")}:${String(r).padStart(2, "0")}`;
+}
+
+function fmtHoursMin(sec) {
+  const mTotal = Math.max(0, Math.floor((sec || 0) / 60));
+  const h = Math.floor(mTotal / 60);
+  const m = mTotal % 60;
+  return `${h}:${String(m).padStart(2, "0")}`;
+}
+
+function fmtMin(min) {
+  const mTotal = Math.max(0, Math.round(min || 0));
+  const h = Math.floor(mTotal / 60);
+  const m = mTotal % 60;
+  if (h > 0 && m > 0) return `${h}ч ${m}м`;
+  if (h > 0) return `${h}ч`;
+  return `${m}м`;
+}
+
+function fmtMinLong(min) {
+  const mTotal = Math.max(0, Math.round(min || 0));
+  const h = Math.floor(mTotal / 60);
+  const m = mTotal % 60;
+  if (h > 0 && m > 0) return `${h} ч ${m} мин`;
+  if (h > 0) return `${h} ч`;
+  return `${m} мин`;
+}
+
+function fmtBarTop(min) {
+  const mTotal = Math.max(0, Math.round(min || 0));
+  if (!mTotal) return "";
+  if (mTotal >= 60) return `${(mTotal / 60).toFixed(1).replace(".0", "")}ч`;
+  return `${mTotal}м`;
+}
+
+function pluralDays(n) {
+  const abs = Math.abs(n) % 100;
+  const d = abs % 10;
+  if (abs > 10 && abs < 20) return `${n} дней`;
+  if (d === 1) return `${n} день`;
+  if (d >= 2 && d <= 4) return `${n} дня`;
+  return `${n} дней`;
+}
+
+// ============================================================
+// 3. STATE MANAGEMENT & SAFE MIGRATION
+// ============================================================
+function createDefaultState() {
+  return {
+    version: 3,
+    presetV31Applied: true,
+    exportedAt: new Date().toISOString(),
+    cycleNumber: 1,
+    activeBlockId: "b1",
+    settings: {
+      dailyGoalMin: 180,
+      stepsGoal: 15000,
+      kcalGoal: 2380,
+      waterGoalMl: 3000,
+      proteinGoal: 160,
+      fatGoal: 70,
+      carbGoal: 270,
+      pagesGoal: 15
+    },
+    blocks: JSON.parse(JSON.stringify(DEFAULT_BLOCKS)),
+    books: JSON.parse(JSON.stringify(DEFAULT_BOOKS)),
+    habitDefs: JSON.parse(JSON.stringify(DEFAULT_HABIT_DEFS)),
+    daily: {},
+    sessions: [],
+    foods: JSON.parse(JSON.stringify(DEFAULT_FOODS)),
+    quotes: DEFAULT_QUOTES.slice()
+  };
+}
+
+function normalizeState(raw) {
+  const def = createDefaultState();
+  if (!raw || typeof raw !== "object") return def;
+  const merged = {
+    version: 3,
+    presetV31Applied: true,
+    exportedAt: raw.exportedAt || def.exportedAt,
+    cycleNumber: Number.isFinite(raw.cycleNumber) ? raw.cycleNumber : def.cycleNumber,
+    activeBlockId: raw.activeBlockId || def.activeBlockId,
+    settings: { ...def.settings, ...(raw.settings || {}) },
+    blocks: Array.isArray(raw.blocks) && raw.blocks.length ? raw.blocks : def.blocks,
+    books: Array.isArray(raw.books) ? raw.books : def.books,
+    habitDefs: Array.isArray(raw.habitDefs) && raw.habitDefs.length ? raw.habitDefs : def.habitDefs,
+    daily: raw.daily && typeof raw.daily === "object" ? raw.daily : {},
+    sessions: Array.isArray(raw.sessions) ? raw.sessions : [],
+    foods: Array.isArray(raw.foods) && raw.foods.length ? raw.foods : def.foods,
+    quotes: (Array.isArray(raw.quotes) && raw.quotes.length ? raw.quotes : def.quotes)
+      .filter(q => q && q.author !== "Принцип дисциплины")
+  };
+  if (!raw.presetV31Applied) {
+    merged.habitDefs = merged.habitDefs.filter(
+      h => h && h.id !== "h_fap" && h.id !== "h_nose" && h.name !== "Без мастурбации" && h.name !== "Без ковыряния носа"
+    );
+    if (!merged.habitDefs.length) merged.habitDefs = def.habitDefs;
+
+    const oldDefaultNames = ["Инвестиции + канал", "Учёба / Экзамены", "Олимпиада / Профиль", "ИИ и Автоматизация", "Английский язык"];
+    if (merged.blocks.some(b => b && oldDefaultNames.includes(b.name))) {
+      merged.blocks = def.blocks;
+      merged.activeBlockId = def.blocks[0].id;
+    }
+  }
+  if (!merged.quotes.length) merged.quotes = def.quotes.slice();
+  merged.blocks.forEach(b => {
+    if (!Array.isArray(b.tasks)) b.tasks = [];
+    if (b.doneSec == null) b.doneSec = 0;
+    if (!b.quotaSec) b.quotaSec = 3600;
+    if (!b.selectedTaskId && b.tasks.length) b.selectedTaskId = b.tasks[0].id;
+  });
+  if (!merged.blocks.some(b => b.id === merged.activeBlockId)) {
+    merged.activeBlockId = merged.blocks[0] ? merged.blocks[0].id : null;
+  }
+  return merged;
+}
+
+function loadState() {
+  try {
+    const str = localStorage.getItem(STORAGE_KEY);
+    if (!str) return createDefaultState();
+    const parsed = JSON.parse(str);
+    const normalized = normalizeState(parsed);
+    if (!parsed.presetV31Applied) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(normalized));
+    }
+    return normalized;
+  } catch (e) {
+    return createDefaultState();
+  }
+}
+
+function saveState() {
+  try {
+    state.exportedAt = new Date().toISOString();
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch (e) {
+    showToast("Ошибка сохранения", "Не удалось записать данные в локальное хранилище.");
+  }
+}
+
+function loadRunningTimer() {
+  try {
+    const str = localStorage.getItem(TIMER_KEY);
+    return str ? JSON.parse(str) : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+function saveRunningTimer() {
+  try {
+    if (runningTimer) localStorage.setItem(TIMER_KEY, JSON.stringify(runningTimer));
+    else localStorage.removeItem(TIMER_KEY);
+  } catch (e) {}
+}
+
+let state = loadState();
+let runningTimer = loadRunningTimer();
+let preDemoBackup = null;
+let toastTimer = null;
+
+const ui = {
+  tab: "cycle",
+  selectedDate: todayStr(),
+  expandedBlockId: state.activeBlockId || (state.blocks[0] ? state.blocks[0].id : null),
+  bookType: "print",
+  statsPeriod: "today",
+  statsTaskFilter: "all",
+  selected7dDate: null,
+  selectedHeatDate: null,
+  quoteIndex: Math.floor(Math.random() * Math.max(1, state.quotes.length)),
+  measureOpen: false,
+  demoLoaded: false
+};
+
+function getDayRecord(dateStr, createIfMissing = false) {
+  if (!state.daily[dateStr]) {
+    if (!createIfMissing) {
+      return {
+        sleepStart: "", sleepEnd: "", energy: null,
+        weight: null, steps: null, waist: null, bodyFat: null, muscle: null,
+        waterMl: 0, workout: "",
+        habits: {},
+        meals: { breakfast: [], lunch: [], dinner: [], snack: [] }
+      };
+    }
+    state.daily[dateStr] = {
+      sleepStart: "", sleepEnd: "", energy: null,
+      weight: null, steps: null, waist: null, bodyFat: null, muscle: null,
+      waterMl: 0, workout: "",
+      habits: {},
+      meals: { breakfast: [], lunch: [], dinner: [], snack: [] }
+    };
+  }
+  const d = state.daily[dateStr];
+  if (!d.habits) d.habits = {};
+  if (!d.meals) d.meals = { breakfast: [], lunch: [], dinner: [], snack: [] };
+  MEAL_DEFS.forEach(m => { if (!Array.isArray(d.meals[m.key])) d.meals[m.key] = []; });
+  return d;
+}
+
+// ============================================================
+// 4. AUDIO CHIME, TOAST & MODAL INFRASTRUCTURE
+// ============================================================
+function playChime() {
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    [523.25, 659.25, 783.99].forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.001, ctx.currentTime + i * 0.14);
+      gain.gain.exponentialRampToValueAtTime(0.14, ctx.currentTime + i * 0.14 + 0.03);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.14 + 0.4);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(ctx.currentTime + i * 0.14);
+      osc.stop(ctx.currentTime + i * 0.14 + 0.42);
+    });
+  } catch (e) {}
+}
+
+function showToast(title, body = "", duration = 3600) {
+  const el = document.getElementById("toast");
+  document.getElementById("toast-title").textContent = title;
+  document.getElementById("toast-body").textContent = body;
+  el.classList.add("show");
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove("show"), duration);
+}
+
+function openModal(html) {
+  document.getElementById("modal-box").innerHTML = html;
+  document.getElementById("modal-backdrop").classList.add("open");
+}
+
+function closeModal() {
+  document.getElementById("modal-backdrop").classList.remove("open");
+}
+
+function openConfirmModal(title, message, confirmLabel, onConfirm, danger = true) {
+  window.__confirmCb = onConfirm;
+  openModal(`
+    <div style="font-size:16px;font-weight:700">${esc(title)}</div>
+    <div class="muted" style="font-size:13px">${esc(message)}</div>
+    <div class="grid-2" style="margin-top:6px">
+      <button class="btn" onclick="closeModal()">Отмена</button>
+      <button class="btn ${danger ? "red-soft" : "green"}" onclick="closeModal();if(window.__confirmCb)window.__confirmCb()">${esc(confirmLabel)}</button>
+    </div>
+  `);
+}
+
+function copyTextFallback(text) {
+  try {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.position = "fixed";
+    ta.style.top = "-9999px";
+    ta.style.left = "-9999px";
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.select();
+    const ok = document.execCommand("copy");
+    document.body.removeChild(ta);
+    return ok;
+  } catch (e) {
+    return false;
+  }
+}
+
+// ============================================================
+// 5. ACCURATE Date.now() TIMER ENGINE & AUTO-ROTATION
+// ============================================================
+function getTimerElapsedSec(t = runningTimer) {
+  if (!t) return 0;
+  const base = t.pausedAccumSec || 0;
+  if (t.isPaused || !t.startedAt) return base;
+  return base + Math.max(0, Math.floor((Date.now() - t.startedAt) / 1000));
+}
+
+function getBlockLiveDoneSec(block) {
+  let done = block.doneSec || 0;
+  if (runningTimer && runningTimer.kind === "block" && runningTimer.id === block.id) {
+    done += getTimerElapsedSec();
+  }
+  return done;
+}
+
+function getBookLiveSpentSec(book) {
+  let spent = book.spentSec || 0;
+  if (runningTimer && runningTimer.kind === "book" && runningTimer.id === book.id) {
+    spent += getTimerElapsedSec();
+  }
+  return spent;
+}
+
+function commitBlockTimer(stop = true) {
+  if (!runningTimer || runningTimer.kind !== "block") return;
+  const block = state.blocks.find(b => b.id === runningTimer.id);
+  const elapsed = getTimerElapsedSec();
+  const taskId = runningTimer.taskId;
+  if (stop) {
+    runningTimer = null;
+    saveRunningTimer();
+  }
+  if (!block || elapsed <= 0) return;
+
+  block.doneSec = (block.doneSec || 0) + elapsed;
+  const task = block.tasks.find(t => t.id === taskId) || block.tasks.find(t => t.id === block.selectedTaskId) || block.tasks[0];
+  if (task) task.spentSec = (task.spentSec || 0) + elapsed;
+
+  const mins = Math.max(1, Math.round(elapsed / 60));
+  if (elapsed >= 15) {
+    state.sessions.unshift({
+      id: uid("s"),
+      date: todayStr(),
+      type: "work",
+      mode: task ? task.mode : "dw",
+      categoryId: block.id,
+      categoryName: block.name,
+      taskId: task ? task.id : null,
+      taskTitle: task ? task.title : block.name,
+      minutes: mins,
+      pages: 0
+    });
+  }
+
+  checkCycleRotation(block);
+  saveState();
+}
+
+function checkCycleRotation(justWorkedBlock) {
+  if (!justWorkedBlock || justWorkedBlock.doneSec < justWorkedBlock.quotaSec) return;
+  justWorkedBlock.doneSec = justWorkedBlock.quotaSec;
+  playChime();
+
+  const idx = state.blocks.findIndex(b => b.id === justWorkedBlock.id);
+  let nextBlock = null;
+  for (let step = 1; step <= state.blocks.length; step++) {
+    const cand = state.blocks[(idx + step) % state.blocks.length];
+    if ((cand.doneSec || 0) < cand.quotaSec) {
+      nextBlock = cand;
+      break;
+    }
+  }
+
+  const q = state.quotes[Math.floor(Math.random() * state.quotes.length)];
+  if (nextBlock) {
+    state.activeBlockId = nextBlock.id;
+    ui.expandedBlockId = nextBlock.id;
+    showToast(`Блок «${justWorkedBlock.name}» закрыт! → ${nextBlock.name}`, q ? `«${q.text}»` : "", 5500);
+  } else {
+    state.cycleNumber = (state.cycleNumber || 1) + 1;
+    state.blocks.forEach(b => { b.doneSec = 0; });
+    state.activeBlockId = state.blocks[0] ? state.blocks[0].id : null;
+    ui.expandedBlockId = state.activeBlockId;
+    showToast(`🎉 Круг завершён! Старт: Круг №${state.cycleNumber}`, q ? `«${q.text}»` : "", 6000);
+  }
+}
+
+function commitAudioBookTimer() {
+  if (!runningTimer || runningTimer.kind !== "book") return;
+  const book = state.books.find(b => b.id === runningTimer.id);
+  const elapsed = getTimerElapsedSec();
+  runningTimer = null;
+  saveRunningTimer();
+  if (!book || elapsed <= 0) return;
+
+  book.spentSec = (book.spentSec || 0) + elapsed;
+  if (elapsed >= 15) {
+    const mins = Math.max(1, Math.round(elapsed / 60));
+    state.sessions.unshift({
+      id: uid("s"),
+      date: todayStr(),
+      type: book.type === "audio" ? "audio" : "print",
+      mode: "sw",
+      categoryId: book.id,
+      categoryName: book.type === "audio" ? "Аудиокниги" : "Печатные книги",
+      taskId: null,
+      taskTitle: book.title,
+      minutes: mins,
+      pages: 0
+    });
+  }
+  saveState();
+}
+
+function toggleBlockTimer(blockId) {
+  const block = state.blocks.find(b => b.id === blockId);
+  if (!block) return;
+
+  if (runningTimer && runningTimer.kind === "block" && runningTimer.id === blockId) {
+    commitBlockTimer(true);
+    renderAllVisible();
+    return;
+  }
+
+  if (runningTimer) {
+    if (runningTimer.kind === "block") {
+      commitBlockTimer(true);
+    } else if (runningTimer.kind === "book") {
+      const prevBook = state.books.find(b => b.id === runningTimer.id);
+      if (prevBook && prevBook.type === "print") {
+        commitAudioBookTimer();
+        showToast("Чтение приостановлено", "Время печатной книги сохранено.");
+      } else {
+        commitAudioBookTimer();
+      }
+    }
+  }
+
+  if ((block.doneSec || 0) >= block.quotaSec) {
+    showToast("Квота блока уже выполнена", "Выбери следующий блок или сбрось круг.");
+    return;
+  }
+
+  state.activeBlockId = blockId;
+  ui.expandedBlockId = blockId;
+  const taskId = block.selectedTaskId || (block.tasks[0] ? block.tasks[0].id : null);
+  runningTimer = { kind: "block", id: blockId, taskId, startedAt: Date.now(), pausedAccumSec: 0, isPaused: false };
+  saveState();
+  saveRunningTimer();
+  renderAllVisible();
+}
+
+function toggleBookTimer(bookId) {
+  const book = state.books.find(b => b.id === bookId);
+  if (!book) return;
+
+  if (runningTimer && runningTimer.kind === "book" && runningTimer.id === bookId) {
+    if (runningTimer.isPaused) {
+      runningTimer.startedAt = Date.now();
+      runningTimer.isPaused = false;
+      saveRunningTimer();
+    } else {
+      runningTimer.pausedAccumSec = getTimerElapsedSec();
+      runningTimer.startedAt = null;
+      runningTimer.isPaused = true;
+      saveRunningTimer();
+    }
+    renderAllVisible();
+    return;
+  }
+
+  if (runningTimer) {
+    if (runningTimer.kind === "block") commitBlockTimer(true);
+    else if (runningTimer.kind === "book") commitAudioBookTimer();
+  }
+
+  runningTimer = { kind: "book", id: bookId, startedAt: Date.now(), pausedAccumSec: 0, isPaused: false };
+  saveRunningTimer();
+  renderAllVisible();
+}
+
+function stopAndSaveBookTimer(bookId) {
+  const book = state.books.find(b => b.id === bookId);
+  if (!book) return;
+
+  let elapsed = 0;
+  if (runningTimer && runningTimer.kind === "book" && runningTimer.id === bookId) {
+    elapsed = getTimerElapsedSec();
+    runningTimer.pausedAccumSec = elapsed;
+    runningTimer.startedAt = null;
+    runningTimer.isPaused = true;
+    saveRunningTimer();
+  }
+
+  if (book.type === "print") {
+    openBookStopModal(bookId, elapsed);
+  } else {
+    if (elapsed <= 0) {
+      runningTimer = null;
+      saveRunningTimer();
+      renderAllVisible();
+      return;
+    }
+    commitAudioBookTimer();
+    showToast("Аудиосессия сохранена", `${book.title} · +${Math.max(1, Math.round(elapsed / 60))} мин`);
+    renderAllVisible();
+  }
+}
+
+function jumpToActiveTimer() {
+  if (!runningTimer) return;
+  if (runningTimer.kind === "block") {
+    ui.expandedBlockId = runningTimer.id;
+    switchTab("cycle");
+  } else if (runningTimer.kind === "book") {
+    const bk = state.books.find(b => b.id === runningTimer.id);
+    if (bk) ui.bookType = bk.type;
+    switchTab("books");
+  }
+}
+
+function updateLiveTimerUI() {
+  const pill = document.getElementById("hdr-live-pill");
+  if (!runningTimer) {
+    pill.classList.add("hidden");
+    return;
+  }
+
+  if (runningTimer.kind === "block") {
+    const block = state.blocks.find(b => b.id === runningTimer.id);
+    if (!block) { runningTimer = null; saveRunningTimer(); pill.classList.add("hidden"); return; }
+    const liveDone = getBlockLiveDoneSec(block);
+    const rem = Math.max(0, block.quotaSec - liveDone);
+
+    pill.classList.remove("hidden");
+    document.getElementById("hdr-live-name").textContent = block.name;
+    document.getElementById("hdr-live-time").textContent = fmtClock(rem);
+
+    if (liveDone >= block.quotaSec) {
+      commitBlockTimer(true);
+      renderAllVisible();
+      return;
+    }
+
+    if (ui.tab === "cycle") {
+      const clkEl = document.getElementById(`blk-clock-${block.id}`);
+      if (clkEl) clkEl.textContent = fmtClock(rem);
+      const barEl = document.getElementById(`blk-bar-${block.id}`);
+      if (barEl) barEl.style.width = `${Math.min(100, (liveDone / block.quotaSec) * 100)}%`;
+      updateCycleHeaderLive();
+    }
+  } else if (runningTimer.kind === "book") {
+    const book = state.books.find(b => b.id === runningTimer.id);
+    if (!book) { runningTimer = null; saveRunningTimer(); pill.classList.add("hidden"); return; }
+    const elapsed = getTimerElapsedSec();
+
+    pill.classList.remove("hidden");
+    document.getElementById("hdr-live-name").textContent = (runningTimer.isPaused ? "⏸ " : "") + book.title;
+    document.getElementById("hdr-live-time").textContent = fmtClock(elapsed);
+
+    if (ui.tab === "books") {
+      const clkEl = document.getElementById(`bk-clock-${book.id}`);
+      if (clkEl) clkEl.textContent = fmtClock(elapsed);
+    }
+  }
+}
+
+// ============================================================
+// 6. TAB 1: КРУГ (CYCLE)
+// ============================================================
+function updateCycleHeaderLive() {
+  const totalQuota = state.blocks.reduce((a, b) => a + (b.quotaSec || 0), 0);
+  const totalDone = state.blocks.reduce((a, b) => a + Math.min(b.quotaSec, getBlockLiveDoneSec(b)), 0);
+  const pct = totalQuota > 0 ? Math.min(100, Math.round((totalDone / totalQuota) * 100)) : 0;
+
+  const tStr = todayStr();
+  let todayMin = state.sessions
+    .filter(s => s.date === tStr && s.type === "work")
+    .reduce((a, s) => a + (s.minutes || 0), 0);
+  if (runningTimer && runningTimer.kind === "block") {
+    todayMin += Math.floor(getTimerElapsedSec() / 60);
+  }
+
+  document.getElementById("cycle-badge").textContent = `Круг №${state.cycleNumber || 1}`;
+  document.getElementById("cycle-today-lbl").textContent = `Сегодня: ${fmtMin(todayMin)}`;
+  document.getElementById("cycle-spent-lbl").textContent = `${fmtHoursMin(totalDone)} / ${fmtHoursMin(totalQuota)}`;
+  document.getElementById("cycle-pct-lbl").textContent = `${pct}%`;
+  document.getElementById("cycle-bar").style.width = `${pct}%`;
+}
+
+function renderCycle() {
+  updateCycleHeaderLive();
+
+  const listEl = document.getElementById("cycle-blocks-list");
+  listEl.innerHTML = state.blocks.map(b => {
+    const liveDone = getBlockLiveDoneSec(b);
+    const rem = Math.max(0, b.quotaSec - liveDone);
+    const pct = b.quotaSec > 0 ? Math.min(100, Math.round((liveDone / b.quotaSec) * 100)) : 0;
+    const isRunning = runningTimer && runningTimer.kind === "block" && runningTimer.id === b.id;
+    const isActive = state.activeBlockId === b.id;
+    const isDone = liveDone >= b.quotaSec;
+    const isOpen = ui.expandedBlockId === b.id;
+    const selTask = b.tasks.find(t => t.id === b.selectedTaskId) || b.tasks[0] || null;
+
+    const btnClass = isRunning ? "running" : isDone ? "done" : isActive ? "active" : "";
+    const btnIcon = isRunning
+      ? `<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>`
+      : isDone
+      ? `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>`
+      : `<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><polygon points="7 5 19 12 7 19 7 5"/></svg>`;
+
+    return `
+      <div class="block-card" style="${isActive ? `border-color:${b.color}66` : ""}">
+        <div class="block-stripe" style="background:${b.color}"></div>
+        <div class="block-head stack-sm">
+          <div class="row-between" style="align-items:flex-start">
+            <div class="flex-1" style="cursor:pointer" onclick="toggleExpandBlock('${b.id}')">
+              <div class="row" style="gap:6px">
+                <span style="font-weight:700;font-size:15px">${esc(b.name)}</span>
+                ${isActive && !isDone ? `<span class="pill" style="background:${b.color}22;color:${b.color};border-color:${b.color}44">АКТИВЕН</span>` : ""}
+              </div>
+              <div class="row" style="gap:8px;margin-top:4px">
+                <span id="blk-clock-${b.id}" class="block-clock mono" style="color:${isDone ? "var(--green)" : "var(--text)"}">${fmtClock(rem)}</span>
+                <span class="dim mono">из ${fmtHoursMin(b.quotaSec)} (${pct}%)</span>
+              </div>
+            </div>
+            <button class="play-btn ${btnClass}" onclick="toggleBlockTimer('${b.id}')" aria-label="Старт/Пауза">
+              ${btnIcon}
+            </button>
+          </div>
+
+          <div class="prog-track sm">
+            <div id="blk-bar-${b.id}" class="prog-fill" style="width:${pct}%;background:${b.color}"></div>
+          </div>
+
+          <div class="row-between" style="cursor:pointer;padding-top:2px" onclick="toggleExpandBlock('${b.id}')">
+            <div class="row flex-1" style="min-width:0">
+              ${selTask ? `
+                <span class="pill ${selTask.mode === "dw" ? "pill-dw" : "pill-sw"}">${selTask.mode === "dw" ? "DW" : "П"}</span>
+                <span class="muted truncate" style="color:var(--text)">${esc(selTask.title)}</span>
+              ` : `<span class="dim">Нет выбранной задачи</span>`}
+            </div>
+            <div class="row" style="gap:6px;flex-shrink:0">
+              ${selTask ? `<span class="dim mono">${fmtMin((selTask.spentSec || 0) / 60)}</span>` : ""}
+              <span class="dim">${isOpen ? "▲" : "▼"}</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="accordion-content ${isOpen ? "open" : ""}">
+          <div class="accordion-inner">
+            <div style="padding:0 14px 14px 18px" class="stack-sm">
+              <div class="divider"></div>
+              <div class="stack-sm" style="gap:4px">
+                ${b.tasks.length ? b.tasks.map(t => {
+                  const isSel = selTask && selTask.id === t.id;
+                  return `
+                    <div class="task-row ${isSel ? "selected" : ""}">
+                      <button type="button" class="radio-dot ${isSel ? "on" : ""}" onclick="selectTask('${b.id}','${t.id}')" title="Выбрать активной"></button>
+                      <input type="checkbox" ${t.done ? "checked" : ""} onchange="toggleTaskDone('${b.id}','${t.id}')">
+                      <button type="button" class="pill ${t.mode === "dw" ? "pill-dw" : "pill-sw"}" onclick="toggleTaskMode('${b.id}','${t.id}')" title="Переключить DW / П">${t.mode === "dw" ? "DW" : "П"}</button>
+                      <span class="flex-1 truncate" style="font-size:13px;cursor:pointer;${t.done ? "text-decoration:line-through;color:var(--text-3)" : ""}" onclick="selectTask('${b.id}','${t.id}')">${esc(t.title)}</span>
+                      <span class="dim mono" style="flex-shrink:0">${fmtMin((t.spentSec || 0) / 60)}</span>
+                      <button type="button" class="icon-btn sm" style="width:24px;height:24px;border:none;background:transparent" onclick="deleteTask('${b.id}','${t.id}')">×</button>
+                    </div>
+                  `;
+                }).join("") : `<div class="dim" style="padding:6px 0">Добавь конкретную задачу для этого блока</div>`}
+              </div>
+
+              <div class="row" style="gap:6px;margin-top:4px">
+                <input id="new-task-inp-${b.id}" placeholder="Новая задача..." style="padding:8px 10px" onkeydown="if(event.key==='Enter')addTask('${b.id}')">
+                <select id="new-task-mode-${b.id}" style="width:74px;padding:8px 6px;flex-shrink:0">
+                  <option value="dw">DW</option>
+                  <option value="sw">П</option>
+                </select>
+                <button class="btn sm primary" onclick="addTask('${b.id}')">+</button>
+              </div>
+
+              <div class="row-between" style="margin-top:4px">
+                <div class="row">
+                  <button class="btn xs" onclick="adjustBlockTime('${b.id}', -15)">−15м</button>
+                  <button class="btn xs green-soft" onclick="adjustBlockTime('${b.id}', 15)">+15м</button>
+                </div>
+                <div class="row">
+                  <button class="btn xs" onclick="openBlockModal('${b.id}')">Изменить</button>
+                  <button class="btn xs red-soft" onclick="askDeleteBlock('${b.id}')">Удалить</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+  }).join("");
+
+  renderQuoteCard();
+}
+
+function toggleExpandBlock(blockId) {
+  ui.expandedBlockId = ui.expandedBlockId === blockId ? null : blockId;
+  renderCycle();
+}
+
+function selectTask(blockId, taskId) {
+  const b = state.blocks.find(x => x.id === blockId);
+  if (!b) return;
+  b.selectedTaskId = taskId;
+  if (runningTimer && runningTimer.kind === "block" && runningTimer.id === blockId) {
+    commitBlockTimer(false);
+    runningTimer.taskId = taskId;
+    runningTimer.startedAt = Date.now();
+    runningTimer.pausedAccumSec = 0;
+    saveRunningTimer();
+  }
+  saveState();
+  renderCycle();
+}
+
+function toggleTaskDone(blockId, taskId) {
+  const b = state.blocks.find(x => x.id === blockId);
+  const t = b?.tasks.find(x => x.id === taskId);
+  if (!t) return;
+  t.done = !t.done;
+  saveState();
+  renderCycle();
+}
+
+function toggleTaskMode(blockId, taskId) {
+  const b = state.blocks.find(x => x.id === blockId);
+  const t = b?.tasks.find(x => x.id === taskId);
+  if (!t) return;
+  t.mode = t.mode === "dw" ? "sw" : "dw";
+  saveState();
+  renderCycle();
+}
+
+function addTask(blockId) {
+  const inp = document.getElementById(`new-task-inp-${blockId}`);
+  const modeSel = document.getElementById(`new-task-mode-${blockId}`);
+  const title = (inp?.value || "").trim();
+  if (!title) return;
+  const b = state.blocks.find(x => x.id === blockId);
+  if (!b) return;
+  const nt = { id: uid("t"), title, mode: modeSel?.value || "dw", spentSec: 0, done: false };
+  b.tasks.push(nt);
+  if (!b.selectedTaskId) b.selectedTaskId = nt.id;
+  saveState();
+  renderCycle();
+}
+
+function deleteTask(blockId, taskId) {
+  const b = state.blocks.find(x => x.id === blockId);
+  if (!b) return;
+  b.tasks = b.tasks.filter(t => t.id !== taskId);
+  if (b.selectedTaskId === taskId) b.selectedTaskId = b.tasks[0] ? b.tasks[0].id : null;
+  saveState();
+  renderCycle();
+}
+
+function adjustBlockTime(blockId, deltaMin) {
+  const b = state.blocks.find(x => x.id === blockId);
+  if (!b) return;
+  const deltaSec = deltaMin * 60;
+  b.doneSec = Math.max(0, (b.doneSec || 0) + deltaSec);
+  const task = b.tasks.find(t => t.id === b.selectedTaskId) || b.tasks[0];
+  if (task) task.spentSec = Math.max(0, (task.spentSec || 0) + deltaSec);
+
+  if (deltaMin > 0) {
+    state.sessions.unshift({
+      id: uid("s"),
+      date: todayStr(),
+      type: "work",
+      mode: task ? task.mode : "dw",
+      categoryId: b.id,
+      categoryName: b.name,
+      taskId: task ? task.id : null,
+      taskTitle: task ? task.title : b.name,
+      minutes: deltaMin,
+      pages: 0
+    });
+    checkCycleRotation(b);
+  }
+  saveState();
+  renderAllVisible();
+}
+
+function openBlockModal(blockId = null) {
+  const b = blockId ? state.blocks.find(x => x.id === blockId) : null;
+  const initColor = b ? b.color : BLOCK_COLORS[state.blocks.length % BLOCK_COLORS.length];
+  const initMin = b ? Math.round(b.quotaSec / 60) : 90;
+  window.__pickedColor = initColor;
+
+  openModal(`
+    <div class="row-between">
+      <div style="font-size:16px;font-weight:700">${b ? "Редактировать блок" : "Новый блок круга"}</div>
+      <button class="icon-btn sm" onclick="closeModal()">×</button>
+    </div>
+    <div class="stack-sm">
+      <label class="dim">Название области</label>
+      <input id="m-blk-name" value="${esc(b ? b.name : "")}" placeholder="Например: Финансы">
+    </div>
+    <div class="stack-sm">
+      <label class="dim">Квота на круг (в минутах, например 90 = 1.5 ч)</label>
+      <input id="m-blk-min" type="number" min="15" step="15" value="${initMin}">
+    </div>
+    <div class="stack-sm">
+      <label class="dim">Цвет акцента</label>
+      <div class="row-wrap" id="m-blk-colors">
+        ${BLOCK_COLORS.map(c => `<button type="button" class="swatch ${c === initColor ? "active" : ""}" style="background:${c}" onclick="pickSwatch('${c}', this)"></button>`).join("")}
+      </div>
+    </div>
+    <button class="btn green full" onclick="saveBlockModal('${b ? b.id : ""}')">${b ? "Сохранить" : "Добавить блок"}</button>
+  `);
+}
+
+function pickSwatch(color, el) {
+  window.__pickedColor = color;
+  document.querySelectorAll("#m-blk-colors .swatch").forEach(s => s.classList.remove("active"));
+  el.classList.add("active");
+}
+
+function saveBlockModal(blockId) {
+  const name = (document.getElementById("m-blk-name").value || "").trim();
+  const mins = Math.max(15, parseInt(document.getElementById("m-blk-min").value, 10) || 60);
+  if (!name) { showToast("Укажи название блока"); return; }
+
+  if (blockId) {
+    const b = state.blocks.find(x => x.id === blockId);
+    if (b) {
+      b.name = name;
+      b.quotaSec = mins * 60;
+      b.color = window.__pickedColor || b.color;
+    }
+  } else {
+    const nb = { id: uid("b"), name, color: window.__pickedColor || "#38bdf8", quotaSec: mins * 60, doneSec: 0, selectedTaskId: null, tasks: [] };
+    state.blocks.push(nb);
+    if (!state.activeBlockId) state.activeBlockId = nb.id;
+    ui.expandedBlockId = nb.id;
+  }
+  saveState();
+  closeModal();
+  renderAllVisible();
+}
+
+function askDeleteBlock(blockId) {
+  if (state.blocks.length <= 1) { showToast("Нужен хотя бы один блок"); return; }
+  const b = state.blocks.find(x => x.id === blockId);
+  openConfirmModal("Удалить блок?", `Блок «${b?.name || ""}» будет убран из круга (история в статистике останется).`, "Удалить", () => {
+    if (runningTimer && runningTimer.kind === "block" && runningTimer.id === blockId) commitBlockTimer(true);
+    state.blocks = state.blocks.filter(x => x.id !== blockId);
+    if (state.activeBlockId === blockId) state.activeBlockId = state.blocks[0]?.id || null;
+    saveState();
+    renderAllVisible();
+  });
+}
+
+function askResetCycle() {
+  openConfirmModal("Сбросить текущий круг?", "Прогресс всех блоков обнулится, номер круга увеличится на 1. Вся статистика сохранится.", "Новый круг", () => {
+    if (runningTimer && runningTimer.kind === "block") commitBlockTimer(true);
+    state.cycleNumber = (state.cycleNumber || 1) + 1;
+    state.blocks.forEach(b => { b.doneSec = 0; });
+    state.activeBlockId = state.blocks[0]?.id || null;
+    ui.expandedBlockId = state.activeBlockId;
+    saveState();
+    renderAllVisible();
+    showToast(`Запущен Круг №${state.cycleNumber}`);
+  }, false);
+}
+
+// Quotes
+function renderQuoteCard() {
+  if (!state.quotes.length) state.quotes = DEFAULT_QUOTES.slice();
+  const q = state.quotes[ui.quoteIndex % state.quotes.length];
+  document.getElementById("quote-card").innerHTML = `
+    <div class="row-between">
+      <span class="label-caps">Настрой</span>
+      <div class="row">
+        <button class="icon-btn sm" onclick="nextQuote()" title="Следующая цитата">↻</button>
+        <button class="icon-btn sm" onclick="openQuoteModal()" title="Добавить свою цитату">+</button>
+      </div>
+    </div>
+    <div style="font-size:13px;line-height:1.5;color:var(--text)">«${esc(q.text)}»</div>
+    <div class="dim" style="text-align:right">— ${esc(q.author || "Заметка")}</div>
+  `;
+}
+
+function nextQuote() {
+  ui.quoteIndex = (ui.quoteIndex + 1) % Math.max(1, state.quotes.length);
+  renderQuoteCard();
+}
+
+function openQuoteModal() {
+  openModal(`
+    <div class="row-between">
+      <div style="font-size:16px;font-weight:700">Добавить цитату</div>
+      <button class="icon-btn sm" onclick="closeModal()">×</button>
+    </div>
+    <textarea id="m-q-text" placeholder="Текст цитаты или принципа..."></textarea>
+    <input id="m-q-author" placeholder="Автор (необязательно)">
+    <button class="btn green full" onclick="saveQuoteModal()">Сохранить</button>
+  `);
+}
+
+function saveQuoteModal() {
+  const text = (document.getElementById("m-q-text").value || "").trim();
+  const author = (document.getElementById("m-q-author").value || "").trim() || "Личный принцип";
+  if (!text) return;
+  state.quotes.unshift({ text, author });
+  ui.quoteIndex = 0;
+  saveState();
+  closeModal();
+  renderQuoteCard();
+}
+
+// ============================================================
+// 7. TAB 2: КНИГИ (BOOKS)
+// ============================================================
+function setBookType(type) {
+  ui.bookType = type;
+  renderBooks();
+}
+
+function renderBooks() {
+  document.getElementById("bk-tab-print").classList.toggle("active", ui.bookType === "print");
+  document.getElementById("bk-tab-audio").classList.toggle("active", ui.bookType === "audio");
+
+  const list = state.books.filter(b => b.type === ui.bookType);
+  const reading = list.filter(b => b.status === "reading");
+  const queue = list.filter(b => b.status === "queue");
+  const done = list.filter(b => b.status === "done");
+
+  const readEl = document.getElementById("books-reading-list");
+  readEl.innerHTML = reading.length ? reading.map(bk => {
+    const isActive = runningTimer && runningTimer.kind === "book" && runningTimer.id === bk.id;
+    const isRunning = isActive && !runningTimer.isPaused;
+    const liveElapsed = isActive ? getTimerElapsedSec() : 0;
+    const totalSpent = (bk.spentSec || 0) + liveElapsed;
+    const pct = bk.type === "print" && bk.totalPages > 0 ? Math.min(100, Math.round(((bk.currentPage || 0) / bk.totalPages) * 100)) : 0;
+
+    return `
+      <div class="card stack-sm" style="${isActive ? "border-color:rgba(56,189,248,0.55)" : ""}">
+        <div class="row-between" style="align-items:flex-start">
+          <div class="flex-1" style="min-width:0">
+            <div style="font-size:15px;font-weight:700">${esc(bk.title)}</div>
+            <div class="muted">${esc(bk.author || (bk.type === "print" ? "Печатная книга" : "Аудиокнига"))}</div>
+          </div>
+          <div class="row">
+            <button class="icon-btn sm" onclick="openBookModal('${bk.id}')" title="Изменить">✎</button>
+            <button class="icon-btn sm danger" onclick="askDeleteBook('${bk.id}')" title="Удалить">×</button>
+          </div>
+        </div>
+
+        ${bk.type === "print" ? `
+          <div class="stack-sm" style="gap:4px">
+            <div class="row-between" style="font-size:12px">
+              <span class="muted">Прогресс: <strong style="color:var(--text)" class="mono">${bk.currentPage || 0} / ${bk.totalPages || 0} стр.</strong></span>
+              <span class="mono" style="color:var(--sky);font-weight:700">${pct}%</span>
+            </div>
+            <div class="prog-track sm"><div class="prog-fill" style="width:${pct}%;background:var(--sky)"></div></div>
+          </div>
+        ` : ""}
+
+        <div class="row-between sub-box" style="padding:8px 10px">
+          <div>
+            <div class="dim">Сессия сейчас</div>
+            <div id="bk-clock-${bk.id}" class="mono" style="font-size:19px;font-weight:700;color:${isActive ? "var(--sky)" : "var(--text)"}">${fmtClock(liveElapsed)}</div>
+          </div>
+          <div style="text-align:right">
+            <div class="dim">Всего по книге</div>
+            <div class="mono muted" style="font-size:13px;color:var(--text)">${fmtMin(totalSpent / 60)}</div>
+          </div>
+        </div>
+
+        <div class="row-wrap">
+          <button class="btn sm flex-1 ${isRunning ? "amber" : "green"}" onclick="toggleBookTimer('${bk.id}')">
+            ${isRunning ? "⏸ Пауза" : isActive ? "▶ Продолжить" : "▶ Старт"}
+          </button>
+          ${isActive || bk.type === "print" ? `
+            <button class="btn sm primary flex-1" onclick="stopAndSaveBookTimer('${bk.id}')">
+              ⏹ Стоп и сохр.
+            </button>
+          ` : ""}
+        </div>
+
+        <div class="row-between">
+          <div class="row">
+            <button class="btn xs" onclick="adjustBookTime('${bk.id}', 15)">+15м</button>
+            ${bk.type === "audio" ? `<button class="btn xs" onclick="adjustBookTime('${bk.id}', 30)">+30м</button>` : ""}
+          </div>
+          <button class="btn xs green-soft" onclick="openFinishBookModal('${bk.id}')">✓ Завершить книгу</button>
+        </div>
+      </div>
+    `;
+  }).join("") : `<div class="card dim" style="text-align:center;padding:20px">Нет активных книг в этом разделе. Добавь новую или запусти из очереди.</div>`;
+
+  const queueEl = document.getElementById("books-queue-list");
+  queueEl.innerHTML = queue.length ? queue.map((bk, idx) => `
+    <div class="card row-between" style="padding:11px 12px">
+      <div class="flex-1" style="min-width:0">
+        <div class="truncate" style="font-weight:600;font-size:14px">${esc(bk.title)}</div>
+        <div class="dim truncate">${esc(bk.author || "—")}${bk.type === "print" && bk.totalPages ? ` · ${bk.totalPages} стр.` : ""}</div>
+      </div>
+      <div class="row" style="gap:4px;flex-shrink:0">
+        <button class="icon-btn sm" ${idx === 0 ? "disabled" : ""} onclick="moveBook('${bk.id}', -1)">↑</button>
+        <button class="icon-btn sm" ${idx === queue.length - 1 ? "disabled" : ""} onclick="moveBook('${bk.id}', 1)">↓</button>
+        <button class="btn xs green-soft" onclick="setBookStatus('${bk.id}','reading')">Начать</button>
+        <button class="icon-btn sm" style="width:24px;height:24px;border:none;background:transparent" onclick="askDeleteBook('${bk.id}')">×</button>
+      </div>
+    </div>
+  `).join("") : `<div class="dim" style="padding:4px 2px">Очередь пуста</div>`;
+
+  const doneEl = document.getElementById("books-done-list");
+  doneEl.innerHTML = done.length ? done.map(bk => `
+    <div class="card stack-sm" style="padding:11px 12px">
+      <div class="row-between">
+        <div class="flex-1" style="min-width:0">
+          <div class="truncate" style="font-weight:600;font-size:14px">✓ ${esc(bk.title)}</div>
+          <div class="dim mono">${esc(bk.author || "")}${bk.totalPages && bk.type === "print" ? ` · ${bk.totalPages} стр.` : ""} · ${fmtMin((bk.spentSec || 0) / 60)}</div>
+        </div>
+        <div class="row">
+          <button class="btn xs" onclick="setBookStatus('${bk.id}','reading')">Вернуть</button>
+          <button class="icon-btn sm" style="width:24px;height:24px;border:none;background:transparent" onclick="askDeleteBook('${bk.id}')">×</button>
+        </div>
+      </div>
+      ${bk.notes ? `<div class="sub-box muted" style="font-size:12px;white-space:pre-wrap">${esc(bk.notes)}</div>` : ""}
+    </div>
+  `).join("") : `<div class="dim" style="padding:4px 2px">Завершённых книг пока нет</div>`;
+}
+
+function openBookModal(bookId = null) {
+  const bk = bookId ? state.books.find(x => x.id === bookId) : null;
+  const type = bk ? bk.type : ui.bookType;
+  openModal(`
+    <div class="row-between">
+      <div style="font-size:16px;font-weight:700">${bk ? "Редактировать книгу" : "Новая книга"}</div>
+      <button class="icon-btn sm" onclick="closeModal()">×</button>
+    </div>
+    <div class="grid-2">
+      <div class="stack-sm">
+        <label class="dim">Формат</label>
+        <select id="m-bk-type" onchange="document.getElementById('m-bk-pages-wrap').classList.toggle('hidden', this.value!=='print')">
+          <option value="print" ${type === "print" ? "selected" : ""}>📖 Печатная</option>
+          <option value="audio" ${type === "audio" ? "selected" : ""}>🎧 Аудиокнига</option>
+        </select>
+      </div>
+      <div class="stack-sm">
+        <label class="dim">Статус</label>
+        <select id="m-bk-status">
+          <option value="reading" ${(bk?.status || "reading") === "reading" ? "selected" : ""}>Читаю / Слушаю</option>
+          <option value="queue" ${bk?.status === "queue" ? "selected" : ""}>В очередь</option>
+          <option value="done" ${bk?.status === "done" ? "selected" : ""}>Завершено</option>
+        </select>
+      </div>
+    </div>
+    <div class="stack-sm">
+      <label class="dim">Название</label>
+      <input id="m-bk-title" value="${esc(bk?.title || "")}" placeholder="Название книги">
+    </div>
+    <div class="stack-sm">
+      <label class="dim">Автор</label>
+      <input id="m-bk-author" value="${esc(bk?.author || "")}" placeholder="Автор">
+    </div>
+    <div id="m-bk-pages-wrap" class="grid-2 ${type !== "print" ? "hidden" : ""}">
+      <div class="stack-sm">
+        <label class="dim">Всего страниц</label>
+        <input id="m-bk-total" type="number" min="1" value="${bk?.totalPages || 300}">
+      </div>
+      <div class="stack-sm">
+        <label class="dim">Текущая стр.</label>
+        <input id="m-bk-cur" type="number" min="0" value="${bk?.currentPage || 0}">
+      </div>
+    </div>
+    <button class="btn green full" onclick="saveBookModal('${bk ? bk.id : ""}')">Сохранить</button>
+  `);
+}
+
+function saveBookModal(bookId) {
+  const title = (document.getElementById("m-bk-title").value || "").trim();
+  if (!title) { showToast("Укажи название книги"); return; }
+  const type = document.getElementById("m-bk-type").value;
+  const status = document.getElementById("m-bk-status").value;
+  const author = (document.getElementById("m-bk-author").value || "").trim();
+  const totalPages = Math.max(1, parseInt(document.getElementById("m-bk-total").value, 10) || 300);
+  const currentPage = Math.max(0, parseInt(document.getElementById("m-bk-cur").value, 10) || 0);
+
+  if (bookId) {
+    const bk = state.books.find(x => x.id === bookId);
+    if (bk) Object.assign(bk, { title, author, type, status, totalPages, currentPage });
+  } else {
+    state.books.push({ id: uid("bk"), type, title, author, status, totalPages, currentPage, spentSec: 0, notes: "" });
+  }
+  ui.bookType = type;
+  saveState();
+  closeModal();
+  renderBooks();
+}
+
+function openBookStopModal(bookId, elapsedSec) {
+  const bk = state.books.find(x => x.id === bookId);
+  if (!bk) return;
+  const mins = elapsedSec > 0 ? Math.max(1, Math.round(elapsedSec / 60)) : 15;
+  window.__bkStop = { bookId, elapsedSec, mode: "delta" };
+
+  openModal(`
+    <div class="row-between">
+      <div style="font-size:16px;font-weight:700">Сохранить чтение</div>
+      <button class="icon-btn sm" onclick="resumeBookAfterModal('${bookId}')">×</button>
+    </div>
+    <div class="sub-box row-between">
+      <div class="flex-1 truncate" style="font-weight:600">${esc(bk.title)}</div>
+      <span class="pill pill-dw mono">${elapsedSec > 0 ? `${mins} мин` : "Ручной ввод"}</span>
+    </div>
+    ${elapsedSec === 0 ? `
+      <div class="stack-sm">
+        <label class="dim">Минут чтения</label>
+        <input id="m-bk-mins" type="number" min="1" value="${mins}" oninput="updateBookStopPreview()">
+      </div>
+    ` : `<input id="m-bk-mins" type="hidden" value="${mins}">`}
+
+    <div class="segmented cols-2">
+      <button id="m-bk-m-delta" class="seg-btn active" onclick="setBookStopMode('delta')">Прочитал (+N)</button>
+      <button id="m-bk-m-abs" class="seg-btn" onclick="setBookStopMode('abs')">Остановился на стр.</button>
+    </div>
+
+    <div id="m-bk-delta-box" class="stack-sm">
+      <div class="grid-4">
+        <button class="btn sm" onclick="setBookDelta(5)">+5</button>
+        <button class="btn sm" onclick="setBookDelta(10)">+10</button>
+        <button class="btn sm" onclick="setBookDelta(20)">+20</button>
+        <button class="btn sm" onclick="setBookDelta(30)">+30</button>
+      </div>
+      <input id="m-bk-delta-val" type="number" min="0" value="10" placeholder="Сколько страниц прочитал" oninput="updateBookStopPreview()">
+    </div>
+
+    <div id="m-bk-abs-box" class="stack-sm hidden">
+      <div class="dim">Было: стр. ${bk.currentPage || 0} из ${bk.totalPages || 0}</div>
+      <input id="m-bk-abs-val" type="number" min="0" value="${(bk.currentPage || 0) + 10}" placeholder="Номер страницы" oninput="updateBookStopPreview()">
+    </div>
+
+    <div id="m-bk-preview" class="sub-box dim mono" style="font-size:12px"></div>
+
+    <div class="grid-2">
+      <button class="btn" onclick="resumeBookAfterModal('${bookId}')">Вернуться</button>
+      <button class="btn green" onclick="confirmBookStopModal()">Сохранить</button>
+    </div>
+  `);
+  updateBookStopPreview();
+}
+
+function setBookStopMode(mode) {
+  window.__bkStop.mode = mode;
+  document.getElementById("m-bk-m-delta").classList.toggle("active", mode === "delta");
+  document.getElementById("m-bk-m-abs").classList.toggle("active", mode === "abs");
+  document.getElementById("m-bk-delta-box").classList.toggle("hidden", mode !== "delta");
+  document.getElementById("m-bk-abs-box").classList.toggle("hidden", mode !== "abs");
+  updateBookStopPreview();
+}
+
+function setBookDelta(n) {
+  document.getElementById("m-bk-delta-val").value = n;
+  updateBookStopPreview();
+}
+
+function updateBookStopPreview() {
+  const info = window.__bkStop;
+  const bk = state.books.find(x => x.id === info?.bookId);
+  if (!bk) return;
+  const mins = Math.max(1, parseInt(document.getElementById("m-bk-mins").value, 10) || 1);
+  let pagesDelta = 0, newCur = bk.currentPage || 0;
+  if (info.mode === "delta") {
+    pagesDelta = Math.max(0, parseInt(document.getElementById("m-bk-delta-val").value, 10) || 0);
+    newCur = Math.min(bk.totalPages || 9999, (bk.currentPage || 0) + pagesDelta);
+  } else {
+    newCur = Math.max(0, parseInt(document.getElementById("m-bk-abs-val").value, 10) || 0);
+    pagesDelta = Math.max(0, newCur - (bk.currentPage || 0));
+  }
+  const pct = bk.totalPages > 0 ? Math.min(100, Math.round((newCur / bk.totalPages) * 100)) : 0;
+  const pace = mins > 0 ? Math.round((pagesDelta / mins) * 60) : 0;
+  document.getElementById("m-bk-preview").textContent = `Итог: +${pagesDelta} стр. → стр. ${newCur}/${bk.totalPages} (${pct}%) · Темп: ${pace} стр./ч`;
+}
+
+function resumeBookAfterModal(bookId) {
+  closeModal();
+  if (runningTimer && runningTimer.kind === "book" && runningTimer.id === bookId && runningTimer.isPaused) {
+    runningTimer.startedAt = Date.now();
+    runningTimer.isPaused = false;
+    saveRunningTimer();
+    renderBooks();
+  }
+}
+
+function confirmBookStopModal() {
+  const info = window.__bkStop;
+  const bk = state.books.find(x => x.id === info?.bookId);
+  if (!bk) return;
+  const mins = Math.max(1, parseInt(document.getElementById("m-bk-mins").value, 10) || 1);
+  let pagesDelta = 0, newCur = bk.currentPage || 0;
+  if (info.mode === "delta") {
+    pagesDelta = Math.max(0, parseInt(document.getElementById("m-bk-delta-val").value, 10) || 0);
+    newCur = Math.min(bk.totalPages || 9999, (bk.currentPage || 0) + pagesDelta);
+  } else {
+    newCur = Math.max(0, parseInt(document.getElementById("m-bk-abs-val").value, 10) || 0);
+    pagesDelta = Math.max(0, newCur - (bk.currentPage || 0));
+  }
+
+  const addSec = info.elapsedSec > 0 ? info.elapsedSec : mins * 60;
+  bk.spentSec = (bk.spentSec || 0) + addSec;
+  bk.currentPage = newCur;
+
+  state.sessions.unshift({
+    id: uid("s"),
+    date: todayStr(),
+    type: "print",
+    mode: "sw",
+    categoryId: bk.id,
+    categoryName: "Печатные книги",
+    taskId: null,
+    taskTitle: bk.title,
+    minutes: mins,
+    pages: pagesDelta
+  });
+
+  if (runningTimer && runningTimer.kind === "book" && runningTimer.id === bk.id) {
+    runningTimer = null;
+    saveRunningTimer();
+  }
+
+  saveState();
+  closeModal();
+  renderAllVisible();
+  showToast("Чтение сохранено", `${bk.title}: ${mins} мин, +${pagesDelta} стр.`);
+}
+
+function adjustBookTime(bookId, deltaMin) {
+  const bk = state.books.find(x => x.id === bookId);
+  if (!bk) return;
+  if (bk.type === "print") {
+    openBookStopModal(bookId, 0);
+    return;
+  }
+  bk.spentSec = (bk.spentSec || 0) + deltaMin * 60;
+  state.sessions.unshift({
+    id: uid("s"),
+    date: todayStr(),
+    type: "audio",
+    mode: "sw",
+    categoryId: bk.id,
+    categoryName: "Аудиокниги",
+    taskId: null,
+    taskTitle: bk.title,
+    minutes: deltaMin,
+    pages: 0
+  });
+  saveState();
+  renderAllVisible();
+  showToast("Аудиокнига обновлена", `+${deltaMin} мин к «${bk.title}»`);
+}
+
+function openFinishBookModal(bookId) {
+  const bk = state.books.find(x => x.id === bookId);
+  if (!bk) return;
+  openModal(`
+    <div class="row-between">
+      <div style="font-size:16px;font-weight:700">Завершить «${esc(bk.title)}»</div>
+      <button class="icon-btn sm" onclick="closeModal()">×</button>
+    </div>
+    <div class="stack-sm">
+      <label class="dim">Топ-3 практических вывода по книге</label>
+      <textarea id="m-bk-notes" placeholder="1. ...\n2. ...\n3. ...">${esc(bk.notes || "")}</textarea>
+    </div>
+    <button class="btn green full" onclick="confirmFinishBook('${bk.id}')">Отметить завершённой</button>
+  `);
+}
+
+function confirmFinishBook(bookId) {
+  const bk = state.books.find(x => x.id === bookId);
+  if (!bk) return;
+  bk.notes = (document.getElementById("m-bk-notes").value || "").trim();
+  bk.status = "done";
+  if (bk.type === "print" && bk.totalPages) bk.currentPage = bk.totalPages;
+  if (runningTimer && runningTimer.kind === "book" && runningTimer.id === bookId) commitAudioBookTimer();
+  saveState();
+  closeModal();
+  renderBooks();
+  showToast("Книга завершена!", bk.title);
+}
+
+function setBookStatus(bookId, status) {
+  const bk = state.books.find(x => x.id === bookId);
+  if (!bk) return;
+  bk.status = status;
+  saveState();
+  renderBooks();
+}
+
+function moveBook(bookId, dir) {
+  const queueIds = state.books.filter(b => b.type === ui.bookType && b.status === "queue").map(b => b.id);
+  const pos = queueIds.indexOf(bookId);
+  const swapPos = pos + dir;
+  if (pos < 0 || swapPos < 0 || swapPos >= queueIds.length) return;
+  const idxA = state.books.findIndex(b => b.id === queueIds[pos]);
+  const idxB = state.books.findIndex(b => b.id === queueIds[swapPos]);
+  const tmp = state.books[idxA];
+  state.books[idxA] = state.books[idxB];
+  state.books[idxB] = tmp;
+  saveState();
+  renderBooks();
+}
+
+function askDeleteBook(bookId) {
+  const bk = state.books.find(x => x.id === bookId);
+  openConfirmModal("Удалить книгу?", `Удалить «${bk?.title || ""}» из списка?`, "Удалить", () => {
+    if (runningTimer && runningTimer.kind === "book" && runningTimer.id === bookId) {
+      runningTimer = null;
+      saveRunningTimer();
+    }
+    state.books = state.books.filter(x => x.id !== bookId);
+    saveState();
+    renderBooks();
+  });
+}
+
+// ============================================================
+// 8. TAB 3: ТЕЛО (BODY & HABITS)
+// ============================================================
+function changeDate(delta) {
+  ui.selectedDate = shiftDate(ui.selectedDate, delta);
+  renderAllVisible();
+}
+
+function openDatePickerModal() {
+  openModal(`
+    <div class="row-between">
+      <div style="font-size:16px;font-weight:700">Выбрать дату</div>
+      <button class="icon-btn sm" onclick="closeModal()">×</button>
+    </div>
+    <input id="m-date-pick" type="date" value="${ui.selectedDate}">
+    <div class="grid-2">
+      <button class="btn" onclick="ui.selectedDate=todayStr();closeModal();renderAllVisible()">Сегодня</button>
+      <button class="btn green" onclick="if(document.getElementById('m-date-pick').value){ui.selectedDate=document.getElementById('m-date-pick').value;closeModal();renderAllVisible()}">Перейти</button>
+    </div>
+  `);
+}
+
+function getHabitCurrentStreak(habitId, upToDate) {
+  const keys = Object.keys(state.daily).filter(k => k <= upToDate).sort().reverse();
+  let streak = 0;
+  for (let i = 0; i < keys.length; i++) {
+    const st = state.daily[keys[i]]?.habits?.[habitId]?.status;
+    if (st === "yes") streak++;
+    else if (st === "no") break;
+  }
+  return streak;
+}
+
+function renderDateBar(containerId) {
+  document.getElementById(containerId).innerHTML = `
+    <button class="icon-btn sm" onclick="changeDate(-1)">‹</button>
+    <span class="date-bar-label" onclick="openDatePickerModal()">${formatDateRu(ui.selectedDate)}</span>
+    <button class="icon-btn sm" onclick="changeDate(1)">›</button>
+  `;
+}
+
+function renderBody() {
+  renderDateBar("body-date-bar");
+  const d = getDayRecord(ui.selectedDate, false);
+  const sleepH = calcSleepHours(d.sleepStart, d.sleepEnd);
+
+  document.getElementById("body-sleep-card").innerHTML = `
+    <div class="row-between">
+      <span class="label-caps">Сон и восстановление</span>
+      <span class="mono" style="font-size:13px;color:${sleepH >= 7.5 ? "var(--green)" : "var(--text-2)"}">${sleepH != null ? `${sleepH} ч` : "—"}</span>
+    </div>
+    <div class="grid-2">
+      <div class="stack-sm" style="gap:4px">
+        <label class="dim">Отбой</label>
+        <input type="time" value="${d.sleepStart || ""}" onchange="updateDailyField('sleepStart', this.value)">
+      </div>
+      <div class="stack-sm" style="gap:4px">
+        <label class="dim">Подъём</label>
+        <input type="time" value="${d.sleepEnd || ""}" onchange="updateDailyField('sleepEnd', this.value)">
+      </div>
+    </div>
+    <div class="stack-sm" style="gap:4px">
+      <div class="row-between"><span class="dim">Бодрость утром</span><span class="dim mono">${d.energy ? `${d.energy}/10` : "—"}</span></div>
+      <div class="energy-grid">
+        ${[1,2,3,4,5,6,7,8,9,10].map(n => `<button class="energy-pill ${d.energy === n ? "active" : ""}" onclick="setEnergy(${n})">${n}</button>`).join("")}
+      </div>
+    </div>
+  `;
+
+  const stepsPct = Math.min(100, Math.round(((d.steps || 0) / Math.max(1, state.settings.stepsGoal)) * 100));
+  document.getElementById("body-metrics-card").innerHTML = `
+    <span class="label-caps">Вес и шаги</span>
+    <div class="grid-2">
+      <div class="stack-sm" style="gap:4px">
+        <label class="dim">Вес утром (кг)</label>
+        <input type="number" step="0.1" placeholder="70.4" value="${d.weight != null ? d.weight : ""}" onchange="updateDailyField('weight', this.value === '' ? null : parseFloat(this.value))">
+      </div>
+      <div class="stack-sm" style="gap:4px">
+        <label class="dim">Шаги (цель ${state.settings.stepsGoal.toLocaleString("ru-RU")})</label>
+        <input type="number" step="100" placeholder="15000" value="${d.steps != null ? d.steps : ""}" onchange="updateDailyField('steps', this.value === '' ? null : parseInt(this.value, 10))">
+      </div>
+    </div>
+    <div class="prog-track sm"><div class="prog-fill" style="width:${stepsPct}%;background:var(--green)"></div></div>
+    <button class="row-between muted" style="width:100%;padding-top:4px" onclick="toggleMeasureOpen()">
+      <span>Замеры недели (талия, InBody)</span>
+      <span>${ui.measureOpen ? "▲" : "▼"}</span>
+    </button>
+    ${ui.measureOpen ? `
+      <div class="grid-3">
+        <div class="stack-sm" style="gap:4px">
+          <label class="dim">Талия (см)</label>
+          <input type="number" step="0.5" value="${d.waist != null ? d.waist : ""}" onchange="updateDailyField('waist', this.value === '' ? null : parseFloat(this.value))">
+        </div>
+        <div class="stack-sm" style="gap:4px">
+          <label class="dim">Жир (%)</label>
+          <input type="number" step="0.1" value="${d.bodyFat != null ? d.bodyFat : ""}" onchange="updateDailyField('bodyFat', this.value === '' ? null : parseFloat(this.value))">
+        </div>
+        <div class="stack-sm" style="gap:4px">
+          <label class="dim">Мышцы (кг)</label>
+          <input type="number" step="0.1" value="${d.muscle != null ? d.muscle : ""}" onchange="updateDailyField('muscle', this.value === '' ? null : parseFloat(this.value))">
+        </div>
+      </div>
+    ` : ""}
+  `;
+
+  document.getElementById("body-habits-card").innerHTML = `
+    <div class="row-between">
+      <span class="label-caps">Дисциплина (Да = чисто)</span>
+      <button class="btn xs" onclick="openHabitsModal()">Настроить</button>
+    </div>
+    <div class="stack-sm">
+      ${state.habitDefs.map(h => {
+        const rec = d.habits?.[h.id] || {};
+        const streak = getHabitCurrentStreak(h.id, ui.selectedDate);
+        return `
+          <div class="sub-box stack-sm" style="gap:6px">
+            <div class="row-between">
+              <div class="flex-1" style="min-width:0">
+                <div style="font-weight:600;font-size:14px">${esc(h.name)}</div>
+                <div class="dim mono">Серия: ${streak} дн.</div>
+              </div>
+              <div class="row">
+                <button class="habit-toggle ${rec.status === "yes" ? "yes" : ""}" onclick="setHabitStatus('${h.id}','yes')">Да</button>
+                <button class="habit-toggle ${rec.status === "no" ? "no" : ""}" onclick="setHabitStatus('${h.id}','no')">Нет</button>
+              </div>
+            </div>
+            ${rec.status === "no" ? `
+              <input placeholder="Триггер (1 слово: усталость, скука, стресс...)" value="${esc(rec.trigger || "")}" onchange="setHabitTrigger('${h.id}', this.value)" style="padding:7px 10px">
+            ` : ""}
+          </div>
+        `;
+      }).join("")}
+    </div>
+  `;
+
+  document.getElementById("body-workout-card").innerHTML = `
+    <span class="label-caps">Тренировка / Рабочие веса</span>
+    <textarea placeholder="Например: Жим 63x11x4, Спина 59x12x4, Пресс 22.5x12x4" onchange="updateDailyField('workout', this.value.trim())">${esc(d.workout || "")}</textarea>
+  `;
+}
+
+function updateDailyField(field, value) {
+  const d = getDayRecord(ui.selectedDate, true);
+  d[field] = value;
+  saveState();
+  renderBody();
+}
+
+function setEnergy(val) {
+  const d = getDayRecord(ui.selectedDate, true);
+  d.energy = d.energy === val ? null : val;
+  saveState();
+  renderBody();
+}
+
+function toggleMeasureOpen() {
+  ui.measureOpen = !ui.measureOpen;
+  renderBody();
+}
+
+function setHabitStatus(habitId, status) {
+  const d = getDayRecord(ui.selectedDate, true);
+  const cur = d.habits[habitId] || {};
+  if (cur.status === status) delete d.habits[habitId];
+  else d.habits[habitId] = { status, trigger: status === "no" ? (cur.trigger || "") : "" };
+  saveState();
+  renderBody();
+}
+
+function setHabitTrigger(habitId, val) {
+  const d = getDayRecord(ui.selectedDate, true);
+  if (!d.habits[habitId]) d.habits[habitId] = { status: "no", trigger: "" };
+  d.habits[habitId].trigger = val.trim();
+  saveState();
+}
+
+function openHabitsModal() {
+  openModal(`
+    <div class="row-between">
+      <div style="font-size:16px;font-weight:700">Настройка привычек</div>
+      <button class="icon-btn sm" onclick="closeModal()">×</button>
+    </div>
+    <div class="stack-sm">
+      ${state.habitDefs.map(h => `
+        <div class="row-between sub-box" style="padding:8px 10px">
+          <span style="font-size:14px">${esc(h.name)}</span>
+          <button class="btn xs red-soft" onclick="removeHabitDef('${h.id}')">Удалить</button>
+        </div>
+      `).join("")}
+    </div>
+    <div class="row">
+      <input id="m-new-hab" placeholder="Новая привычка..." onkeydown="if(event.key==='Enter')addHabitDef()">
+      <button class="btn green" onclick="addHabitDef()">+</button>
+    </div>
+  `);
+}
+
+function addHabitDef() {
+  const name = (document.getElementById("m-new-hab").value || "").trim();
+  if (!name) return;
+  state.habitDefs.push({ id: uid("h"), name });
+  saveState();
+  openHabitsModal();
+  renderBody();
+}
+
+function removeHabitDef(habitId) {
+  if (state.habitDefs.length <= 1) { showToast("Нужна хотя бы 1 привычка"); return; }
+  state.habitDefs = state.habitDefs.filter(h => h.id !== habitId);
+  saveState();
+  openHabitsModal();
+  renderBody();
+}
+
+// ============================================================
+// 9. TAB 4: ЕДА (FOOD & WATER)
+// ============================================================
+function sumDayMacros(dayRec) {
+  let kcal = 0, p = 0, f = 0, c = 0;
+  MEAL_DEFS.forEach(m => {
+    (dayRec.meals?.[m.key] || []).forEach(it => {
+      kcal += it.kcal || 0;
+      p += it.p || 0;
+      f += it.f || 0;
+      c += it.c || 0;
+    });
+  });
+  return { kcal: Math.round(kcal), p: +p.toFixed(1), f: +f.toFixed(1), c: +c.toFixed(1) };
+}
+
+function renderFood() {
+  renderDateBar("food-date-bar");
+  const d = getDayRecord(ui.selectedDate, false);
+  const tot = sumDayMacros(d);
+  const g = state.settings;
+
+  const barRow = (lbl, val, goal, unit, color) => {
+    const pct = Math.min(100, Math.round((val / Math.max(1, goal)) * 100));
+    const over = val > goal * 1.05;
+    return `
+      <div class="stack-sm" style="gap:3px">
+        <div class="row-between" style="font-size:12px">
+          <span class="muted">${lbl}</span>
+          <span class="mono" style="color:${over ? "var(--red)" : "var(--text)"}"><strong>${Math.round(val)}</strong> / ${goal} ${unit}</span>
+        </div>
+        <div class="prog-track sm"><div class="prog-fill" style="width:${pct}%;background:${over ? "var(--red)" : color}"></div></div>
+      </div>
+    `;
+  };
+
+  document.getElementById("food-macros-card").innerHTML = `
+    <span class="label-caps">КБЖУ за день</span>
+    ${barRow("Калории", tot.kcal, g.kcalGoal, "ккал", "var(--green)")}
+    <div class="grid-3" style="margin-top:4px">
+      ${barRow("Белки", tot.p, g.proteinGoal, "г", "var(--sky)")}
+      ${barRow("Жиры", tot.f, g.fatGoal, "г", "var(--amber)")}
+      ${barRow("Углеводы", tot.c, g.carbGoal, "г", "var(--purple)")}
+    </div>
+  `;
+
+  const wMl = d.waterMl || 0;
+  const wPct = Math.min(100, Math.round((wMl / Math.max(1, g.waterGoalMl)) * 100));
+  document.getElementById("food-water-card").innerHTML = `
+    <div class="row-between">
+      <span class="label-caps">💧 Вода</span>
+      <span class="mono" style="font-size:13px;color:var(--sky)"><strong>${(wMl / 1000).toFixed(2)}</strong> / ${(g.waterGoalMl / 1000).toFixed(1)} л</span>
+    </div>
+    <div class="prog-track sm"><div class="prog-fill" style="width:${wPct}%;background:var(--sky)"></div></div>
+    <div class="grid-3">
+      <button class="btn sm" onclick="addWater(-250)">−250 мл</button>
+      <button class="btn sm" style="color:var(--sky)" onclick="addWater(250)">+250 мл</button>
+      <button class="btn sm" style="color:var(--sky)" onclick="addWater(500)">+500 мл</button>
+    </div>
+  `;
+
+  document.getElementById("food-meals-list").innerHTML = MEAL_DEFS.map(m => {
+    const items = d.meals?.[m.key] || [];
+    const mKcal = Math.round(items.reduce((a, x) => a + (x.kcal || 0), 0));
+    const mP = Math.round(items.reduce((a, x) => a + (x.p || 0), 0));
+    return `
+      <div class="card stack-sm">
+        <div class="row-between">
+          <div>
+            <span style="font-weight:700;font-size:14px">${m.icon} ${m.label}</span>
+            <span class="dim mono" style="margin-left:6px">${mKcal} ккал · Б ${mP}г</span>
+          </div>
+          <div class="row">
+            <button class="btn xs" onclick="repeatYesterdayMeal('${m.key}')" title="Скопировать со вчера">Повт. вчера</button>
+            <button class="btn xs green-soft" onclick="openAddFoodModal('${m.key}')">+ Еда</button>
+          </div>
+        </div>
+        ${items.length ? `
+          <div class="stack-sm" style="gap:4px">
+            ${items.map(it => `
+              <div class="row-between sub-box" style="padding:7px 10px">
+                <div class="flex-1" style="min-width:0">
+                  <div class="truncate" style="font-size:13px">${esc(it.name)} <span class="dim mono">(${esc(it.amountLabel)})</span></div>
+                  <div class="dim mono">${Math.round(it.kcal)} ккал · Б ${Math.round(it.p)} / Ж ${Math.round(it.f)} / У ${Math.round(it.c)}</div>
+                </div>
+                <button class="icon-btn sm" style="width:24px;height:24px;border:none;background:transparent" onclick="removeMealItem('${m.key}','${it.id}')">×</button>
+              </div>
+            `).join("")}
+          </div>
+        ` : `<div class="dim">Пусто</div>`}
+      </div>
+    `;
+  }).join("");
+}
+
+function addWater(deltaMl) {
+  const d = getDayRecord(ui.selectedDate, true);
+  d.waterMl = Math.max(0, (d.waterMl || 0) + deltaMl);
+  saveState();
+  renderFood();
+}
+
+function repeatYesterdayMeal(mealKey) {
+  const yDate = shiftDate(ui.selectedDate, -1);
+  const yItems = state.daily[yDate]?.meals?.[mealKey] || [];
+  if (!yItems.length) { showToast("Вчера этот приём был пуст"); return; }
+  const d = getDayRecord(ui.selectedDate, true);
+  yItems.forEach(it => d.meals[mealKey].push({ ...it, id: uid("mi") }));
+  saveState();
+  renderFood();
+  showToast("Скопировано со вчера", `Добавлено позиций: ${yItems.length}`);
+}
+
+function removeMealItem(mealKey, itemId) {
+  const d = getDayRecord(ui.selectedDate, true);
+  d.meals[mealKey] = d.meals[mealKey].filter(x => x.id !== itemId);
+  saveState();
+  renderFood();
+}
+
+function openAddFoodModal(mealKey, subTab = "base") {
+  window.__foodMealKey = mealKey;
+  window.__pickedFoodId = null;
+  const mLabel = MEAL_DEFS.find(m => m.key === mealKey)?.label || "Еда";
+  openModal(`
+    <div class="row-between">
+      <div style="font-size:16px;font-weight:700">${mLabel}: добавить еду</div>
+      <button class="icon-btn sm" onclick="closeModal()">×</button>
+    </div>
+    <div class="segmented cols-3">
+      <button id="fm-t-base" class="seg-btn ${subTab === "base" ? "active" : ""}" onclick="switchFoodModalTab('base')">База</button>
+      <button id="fm-t-quick" class="seg-btn ${subTab === "quick" ? "active" : ""}" onclick="switchFoodModalTab('quick')">Быстро</button>
+      <button id="fm-t-new" class="seg-btn ${subTab === "new" ? "active" : ""}" onclick="switchFoodModalTab('new')">+ Продукт</button>
+    </div>
+
+    <div id="fm-p-base" class="stack-sm ${subTab !== "base" ? "hidden" : ""}">
+      <input id="fm-search" placeholder="Поиск продукта..." oninput="renderFoodSearchResults()">
+      <div id="fm-results" class="stack-sm" style="max-height:200px;overflow-y:auto"></div>
+      <div id="fm-qty-box" class="sub-box stack-sm hidden">
+        <div class="row-between">
+          <strong id="fm-qty-name" style="font-size:13px"></strong>
+          <span id="fm-qty-preview" class="dim mono"></span>
+        </div>
+        <div class="row">
+          <input id="fm-qty-val" type="number" step="any" min="1" value="100" oninput="updateFoodQtyPreview()">
+          <span id="fm-qty-unit" class="muted" style="flex-shrink:0">г</span>
+          <button class="btn green" onclick="confirmAddFromBase()">Добавить</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="fm-p-quick" class="stack-sm ${subTab !== "quick" ? "hidden" : ""}">
+      <input id="fm-q-name" placeholder="Блюдо (например: Бизнес-ланч)">
+      <div class="grid-2">
+        <input id="fm-q-kcal" type="number" placeholder="Ккал">
+        <input id="fm-q-p" type="number" step="0.1" placeholder="Белки (г)">
+        <input id="fm-q-f" type="number" step="0.1" placeholder="Жиры (г)">
+        <input id="fm-q-c" type="number" step="0.1" placeholder="Углеводы (г)">
+      </div>
+      <button class="btn green full" onclick="confirmQuickFood()">Записать в приём</button>
+    </div>
+
+    <div id="fm-p-new" class="stack-sm ${subTab !== "new" ? "hidden" : ""}">
+      <input id="fm-n-name" placeholder="Название нового продукта">
+      <select id="fm-n-unit">
+        <option value="100g">КБЖУ на 100 грамм</option>
+        <option value="pcs">КБЖУ на 1 шт. / порцию</option>
+      </select>
+      <div class="grid-2">
+        <input id="fm-n-kcal" type="number" placeholder="Ккал">
+        <input id="fm-n-p" type="number" step="0.1" placeholder="Белки (г)">
+        <input id="fm-n-f" type="number" step="0.1" placeholder="Жиры (г)">
+        <input id="fm-n-c" type="number" step="0.1" placeholder="Углеводы (г)">
+      </div>
+      <button class="btn green full" onclick="confirmCreateFood()">Сохранить в базу</button>
+    </div>
+  `);
+  renderFoodSearchResults();
+}
+
+function switchFoodModalTab(t) {
+  ["base", "quick", "new"].forEach(k => {
+    document.getElementById("fm-t-" + k).classList.toggle("active", k === t);
+    document.getElementById("fm-p-" + k).classList.toggle("hidden", k !== t);
+  });
+}
+
+function renderFoodSearchResults() {
+  const q = (document.getElementById("fm-search")?.value || "").trim().toLowerCase();
+  const list = state.foods.filter(f => !q || f.name.toLowerCase().includes(q)).slice(0, 30);
+  const box = document.getElementById("fm-results");
+  if (!box) return;
+  box.innerHTML = list.map(f => `
+    <div class="row-between sub-box" style="padding:8px 10px;cursor:pointer;${window.__pickedFoodId === f.id ? "border-color:var(--green)" : ""}" onclick="pickFoodItem('${f.id}')">
+      <div class="flex-1" style="min-width:0">
+        <div class="truncate" style="font-size:13px;font-weight:600">${esc(f.name)}</div>
+        <div class="dim mono">${f.kcal} ккал · Б ${f.p} Ж ${f.f} У ${f.c} (${f.unit === "100g" ? "100г" : "1 шт"})</div>
+      </div>
+      <button type="button" class="icon-btn sm" style="width:24px;height:24px;border:none;background:transparent" onclick="event.stopPropagation();deleteFoodFromBase('${f.id}')">×</button>
+    </div>
+  `).join("") || `<div class="dim">Ничего не найдено</div>`;
+}
+
+function pickFoodItem(foodId) {
+  const f = state.foods.find(x => x.id === foodId);
+  if (!f) return;
+  window.__pickedFoodId = foodId;
+  document.getElementById("fm-qty-box").classList.remove("hidden");
+  document.getElementById("fm-qty-name").textContent = f.name;
+  document.getElementById("fm-qty-unit").textContent = f.unit === "100g" ? "г" : "шт";
+  document.getElementById("fm-qty-val").value = f.unit === "100g" ? 150 : 1;
+  renderFoodSearchResults();
+  updateFoodQtyPreview();
+}
+
+function updateFoodQtyPreview() {
+  const f = state.foods.find(x => x.id === window.__pickedFoodId);
+  if (!f) return;
+  const qty = Math.max(0, parseFloat(document.getElementById("fm-qty-val").value) || 0);
+  const mult = f.unit === "100g" ? qty / 100 : qty;
+  document.getElementById("fm-qty-preview").textContent = `${Math.round(f.kcal * mult)} ккал · Б ${(f.p * mult).toFixed(1)}`;
+}
+
+function confirmAddFromBase() {
+  const f = state.foods.find(x => x.id === window.__pickedFoodId);
+  if (!f) return;
+  const qty = Math.max(0.1, parseFloat(document.getElementById("fm-qty-val").value) || 0);
+  const mult = f.unit === "100g" ? qty / 100 : qty;
+  const d = getDayRecord(ui.selectedDate, true);
+  d.meals[window.__foodMealKey].push({
+    id: uid("mi"),
+    name: f.name,
+    amountLabel: f.unit === "100g" ? `${qty} г` : `${qty} шт`,
+    kcal: +(f.kcal * mult).toFixed(1),
+    p: +(f.p * mult).toFixed(1),
+    f: +(f.f * mult).toFixed(1),
+    c: +(f.c * mult).toFixed(1)
+  });
+  saveState();
+  closeModal();
+  renderFood();
+}
+
+function confirmQuickFood() {
+  const name = (document.getElementById("fm-q-name").value || "").trim() || "Быстрый ввод";
+  const kcal = Math.max(0, parseFloat(document.getElementById("fm-q-kcal").value) || 0);
+  const p = Math.max(0, parseFloat(document.getElementById("fm-q-p").value) || 0);
+  const f = Math.max(0, parseFloat(document.getElementById("fm-q-f").value) || 0);
+  const c = Math.max(0, parseFloat(document.getElementById("fm-q-c").value) || 0);
+  if (!kcal && !p && !f && !c) { showToast("Введи значения КБЖУ"); return; }
+  const d = getDayRecord(ui.selectedDate, true);
+  d.meals[window.__foodMealKey].push({ id: uid("mi"), name, amountLabel: "порция", kcal, p, f, c });
+  saveState();
+  closeModal();
+  renderFood();
+}
+
+function confirmCreateFood() {
+  const name = (document.getElementById("fm-n-name").value || "").trim();
+  if (!name) { showToast("Укажи название продукта"); return; }
+  const unit = document.getElementById("fm-n-unit").value;
+  const kcal = Math.max(0, parseFloat(document.getElementById("fm-n-kcal").value) || 0);
+  const p = Math.max(0, parseFloat(document.getElementById("fm-n-p").value) || 0);
+  const f = Math.max(0, parseFloat(document.getElementById("fm-n-f").value) || 0);
+  const c = Math.max(0, parseFloat(document.getElementById("fm-n-c").value) || 0);
+  const nf = { id: uid("f"), name, unit, kcal, p, f, c };
+  state.foods.unshift(nf);
+  saveState();
+  switchFoodModalTab("base");
+  pickFoodItem(nf.id);
+  showToast("Продукт добавлен в базу", name);
+}
+
+function deleteFoodFromBase(foodId) {
+  state.foods = state.foods.filter(x => x.id !== foodId);
+  if (window.__pickedFoodId === foodId) {
+    window.__pickedFoodId = null;
+    document.getElementById("fm-qty-box")?.classList.add("hidden");
+  }
+  saveState();
+  renderFoodSearchResults();
+}
+
+// ============================================================
+// 10. TAB 5: СТАТ. (ANALYTICS, REPORT & INTERACTIVE CHARTS)
+// ============================================================
+function setStatsPeriod(p) {
+  ui.statsPeriod = p;
+  renderStats();
+}
+
+function deleteSession(sessionId) {
+  state.sessions = state.sessions.filter(s => s.id !== sessionId);
+  saveState();
+  renderStats();
+}
+
+function openDisciplineModal() {
+  const tStr = todayStr();
+  const c7 = shiftDate(tStr, -6);
+  const inPer = ds => ui.statsPeriod === "today" ? ds === tStr : ui.statsPeriod === "7d" ? ds >= c7 : true;
+  const periodLabel = ui.statsPeriod === "today" ? "Сегодня" : ui.statsPeriod === "7d" ? "За 7 дней" : "За всё время";
+
+  const last7 = [];
+  for (let i = 6; i >= 0; i--) last7.push(shiftDate(tStr, -i));
+
+  const dailyKeys = Object.keys(state.daily).sort();
+  const stats = {};
+  state.habitDefs.forEach(h => {
+    stats[h.id] = { cur: 0, run: 0, best: 0, yesPer: 0, noPer: 0, lastSlip: null, lastTrigger: "" };
+  });
+
+  for (let i = 0; i < dailyKeys.length; i++) {
+    const dk = dailyKeys[i];
+    const d = state.daily[dk];
+    for (let j = 0; j < state.habitDefs.length; j++) {
+      const hid = state.habitDefs[j].id;
+      const rec = d.habits?.[hid];
+      const st = rec?.status;
+      const s = stats[hid];
+      if (st === "yes") {
+        s.run++;
+        if (s.run > s.best) s.best = s.run;
+        if (dk <= tStr) s.cur = s.run;
+      } else if (st === "no") {
+        s.run = 0;
+        if (dk <= tStr) {
+          s.cur = 0;
+          s.lastSlip = dk;
+          s.lastTrigger = rec.trigger || "";
+        }
+      }
+      if (inPer(dk)) {
+        if (st === "yes") s.yesPer++;
+        else if (st === "no") s.noPer++;
+      }
+    }
+  }
+
+  let totalYes = 0, totalMarked = 0;
+  state.habitDefs.forEach(h => {
+    totalYes += stats[h.id].yesPer;
+    totalMarked += stats[h.id].yesPer + stats[h.id].noPer;
+  });
+  const totalPct = totalMarked > 0 ? Math.round((totalYes / totalMarked) * 100) : 0;
+
+  openModal(`
+    <div class="row-between">
+      <div>
+        <div style="font-size:16px;font-weight:700">Дисциплина и серии</div>
+        <div class="dim">${periodLabel}: ${totalPct}% чисто (${totalYes} из ${totalMarked})</div>
+      </div>
+      <button class="icon-btn sm" onclick="closeModal()">×</button>
+    </div>
+
+    <div class="stack-sm">
+      ${state.habitDefs.map(h => {
+        const s = stats[h.id];
+        const perTot = s.yesPer + s.noPer;
+        const perPct = perTot > 0 ? Math.round((s.yesPer / perTot) * 100) : null;
+        const barPct = s.best > 0 ? Math.min(100, Math.round((s.cur / s.best) * 100)) : 0;
+        const dots = last7.map(ds => {
+          const st = state.daily[ds]?.habits?.[h.id]?.status || "";
+          const cls = st === "yes" ? "yes" : st === "no" ? "no" : "";
+          return `<span class="hab-dot ${cls}" title="${ds}">${getWeekdayShort(ds)}</span>`;
+        }).join("");
+
+        return `
+          <div class="sub-box stack-sm" style="gap:7px">
+            <div class="row-between" style="align-items:flex-start">
+              <div class="flex-1" style="min-width:0">
+                <div style="font-weight:700;font-size:14px">${esc(h.name)}</div>
+                <div class="dim mono" style="margin-top:2px">
+                  Рекорд: ${pluralDays(s.best)}${perPct !== null ? ` · ${periodLabel}: ${perPct}% (${s.yesPer}/${perTot})` : ""}
+                </div>
+              </div>
+              <span class="pill ${s.cur > 0 ? "pill-dw" : "pill-neutral"} mono" style="font-size:12px;padding:4px 8px">
+                🔥 ${pluralDays(s.cur)}
+              </span>
+            </div>
+
+            <div class="prog-track sm">
+              <div class="prog-fill" style="width:${barPct}%;background:${s.cur > 0 ? "var(--green)" : "var(--text-3)"}"></div>
+            </div>
+
+            <div class="row" style="gap:4px">${dots}</div>
+
+            ${s.lastSlip ? `<div class="dim">Последний срыв: ${s.lastSlip}${s.lastTrigger ? ` (${esc(s.lastTrigger)})` : ""}</div>` : `<div class="dim" style="color:#4ade80">Без зафиксированных срывов</div>`}
+          </div>
+        `;
+      }).join("")}
+    </div>
+
+    <div class="grid-2" style="margin-top:4px">
+      <button class="btn sm" onclick="closeModal();switchTab('body')">Отметить в «Теле»</button>
+      <button class="btn sm primary" onclick="closeModal()">Готово</button>
+    </div>
+  `);
+}
+
+function copyDailyReport() {
+  const ds = ui.selectedDate;
+  const d = getDayRecord(ds, false);
+  const sleepH = calcSleepHours(d.sleepStart, d.sleepEnd);
+  const macros = sumDayMacros(d);
+
+  const daySessions = state.sessions.filter(s => s.date === ds);
+  let dwMin = 0, swMin = 0, pMin = 0, pPages = 0, aMin = 0;
+  const dwCats = {}, swCats = {};
+  const readBooks = new Set();
+
+  daySessions.forEach(s => {
+    if (s.type === "work") {
+      if (s.mode === "dw") {
+        dwMin += s.minutes || 0;
+        dwCats[s.categoryName] = (dwCats[s.categoryName] || 0) + (s.minutes || 0);
+      } else {
+        swMin += s.minutes || 0;
+        swCats[s.categoryName] = (swCats[s.categoryName] || 0) + (s.minutes || 0);
+      }
+    } else if (s.type === "print") {
+      pMin += s.minutes || 0;
+      pPages += s.pages || 0;
+      if (s.taskTitle) readBooks.add(s.taskTitle);
+    } else if (s.type === "audio") {
+      aMin += s.minutes || 0;
+    }
+  });
+
+  const lines = [`Дата: ${ds}`];
+  if (sleepH != null || d.energy) {
+    lines.push(`• Сон: ${d.sleepStart || "?"} – ${d.sleepEnd || "?"}${sleepH != null ? ` (${sleepH} ч)` : ""}${d.energy ? ` | Бодрость: ${d.energy}/10` : ""}`);
+  }
+  if (d.weight != null || d.steps != null) {
+    const parts = [];
+    if (d.weight != null) parts.push(`Вес: ${d.weight} кг`);
+    if (d.steps != null) parts.push(`Шаги: ${d.steps.toLocaleString("ru-RU")}`);
+    lines.push(`• ${parts.join(" | ")}`);
+  }
+  if (d.waist || d.bodyFat || d.muscle) {
+    const mp = [];
+    if (d.waist) mp.push(`Талия: ${d.waist} см`);
+    if (d.bodyFat) mp.push(`Жир: ${d.bodyFat}%`);
+    if (d.muscle) mp.push(`Мышцы: ${d.muscle} кг`);
+    lines.push(`• Замеры: ${mp.join(" | ")}`);
+  }
+  if (macros.kcal > 0 || d.waterMl > 0) {
+    lines.push(`• КБЖУ: ${macros.kcal} ккал (Б ${Math.round(macros.p)} / Ж ${Math.round(macros.f)} / У ${Math.round(macros.c)}) | Вода: ${(d.waterMl / 1000).toFixed(1)} / ${(state.settings.waterGoalMl / 1000).toFixed(1)} л`);
+  }
+  if (d.workout) lines.push(`• Тренировка: ${d.workout}`);
+
+  const fmtCatBreakdown = obj => {
+    const arr = Object.entries(obj).map(([k, v]) => `${k}: ${v}м`);
+    return arr.length ? ` (${arr.join(", ")})` : "";
+  };
+  lines.push(`• Deep Work: ${dwMin} мин${fmtCatBreakdown(dwCats)}`);
+  lines.push(`• Поверхностная работа: ${swMin} мин${fmtCatBreakdown(swCats)}`);
+  const bkNames = Array.from(readBooks).join(", ");
+  lines.push(`• Чтение: ${pMin} мин / ${pPages} стр.${bkNames ? ` («${bkNames}»)` : ""}${aMin > 0 ? ` | Аудио: ${aMin} мин` : ""}`);
+
+  const habParts = state.habitDefs.map(h => {
+    const r = d.habits?.[h.id];
+    if (!r) return `${h.name} — ?`;
+    if (r.status === "yes") return `${h.name} — Да`;
+    return `${h.name} — Нет${r.trigger ? ` (триггер: ${r.trigger})` : ""}`;
+  });
+  lines.push(`• Дисциплина: ${habParts.join(" | ")}`);
+
+  const text = lines.join("\n");
+  const ok = copyTextFallback(text);
+  if (ok) {
+    showToast("Итог дня скопирован!", "Вставь его в заметку или чат.");
+  } else {
+    openModal(`
+      <div class="row-between">
+        <div style="font-size:16px;font-weight:700">Итог дня</div>
+        <button class="icon-btn sm" onclick="closeModal()">×</button>
+      </div>
+      <textarea readonly style="min-height:200px;font-size:13px!important">${esc(text)}</textarea>
+    `);
+  }
+}
+
+function renderStats() {
+  document.getElementById("stats-report-card").innerHTML = `
+    <div class="row-between">
+      <button class="icon-btn sm" onclick="changeDate(-1)">‹</button>
+      <span class="date-bar-label" onclick="openDatePickerModal()">${formatDateRu(ui.selectedDate)}</span>
+      <button class="icon-btn sm" onclick="changeDate(1)">›</button>
+    </div>
+    <button class="btn green full" onclick="copyDailyReport()">📋 Скопировать итог дня</button>
+  `;
+
+  ["today", "7d", "all"].forEach(p => {
+    const btn = document.getElementById("st-per-" + p);
+    if (btn) btn.classList.toggle("active", ui.statsPeriod === p);
+  });
+
+  const tStr = todayStr();
+  const c7 = shiftDate(tStr, -6);
+  const inPer = ds => ui.statsPeriod === "today" ? ds === tStr : ui.statsPeriod === "7d" ? ds >= c7 : true;
+
+  let dwMin = 0, swMin = 0, pMin = 0, pPages = 0, aMin = 0, todayFocusMin = 0, totalAllMin = 0;
+  const catMap = {};
+  const taskPeriodMap = {};
+  const day7Map = {};
+  for (let i = 6; i >= 0; i--) {
+    day7Map[shiftDate(tStr, -i)] = { dw: 0, sw: 0, p: 0, pPages: 0, a: 0, cats: {} };
+  }
+  const heatMap = {};
+  for (let i = 27; i >= 0; i--) {
+    heatMap[shiftDate(tStr, -i)] = { score: 0, focusMin: 0, readMin: 0, pages: 0, steps: 0 };
+  }
+
+  const filteredSessions = [];
+  const blockColorMap = {};
+  state.blocks.forEach(b => { blockColorMap[b.id] = b.color; });
+
+  for (let i = 0; i < state.sessions.length; i++) {
+    const s = state.sessions[i];
+    const mins = s.minutes || 0;
+    totalAllMin += mins;
+    if (s.date === tStr && s.type === "work") todayFocusMin += mins;
+
+    if (day7Map[s.date]) {
+      const slot = day7Map[s.date];
+      if (s.type === "work") {
+        if (s.mode === "dw") slot.dw += mins; else slot.sw += mins;
+        const cName = s.categoryName || "Работа";
+        slot.cats[cName] = (slot.cats[cName] || 0) + mins;
+      } else if (s.type === "print") {
+        slot.p += mins;
+        slot.pPages += (s.pages || 0);
+      } else if (s.type === "audio") {
+        slot.a += mins;
+      }
+    }
+    if (heatMap[s.date]) {
+      const hm = heatMap[s.date];
+      hm.score += mins + (s.pages || 0) * 2;
+      if (s.type === "work") hm.focusMin += mins;
+      else hm.readMin += mins;
+      hm.pages += (s.pages || 0);
+    }
+
+    if (inPer(s.date)) {
+      if (filteredSessions.length < 30) filteredSessions.push(s);
+      if (s.type === "work") {
+        if (s.mode === "dw") dwMin += mins; else swMin += mins;
+        const k = s.categoryName || "Работа";
+        if (!catMap[k]) catMap[k] = { min: 0, color: blockColorMap[s.categoryId] || "#38bdf8" };
+        catMap[k].min += mins;
+        if (s.taskId) taskPeriodMap[s.taskId] = (taskPeriodMap[s.taskId] || 0) + mins;
+      } else if (s.type === "print") {
+        pMin += mins; pPages += (s.pages || 0);
+        if (!catMap["Печатные книги"]) catMap["Печатные книги"] = { min: 0, color: "#38bdf8" };
+        catMap["Печатные книги"].min += mins;
+      } else if (s.type === "audio") {
+        aMin += mins;
+        if (!catMap["Аудиокниги"]) catMap["Аудиокниги"] = { min: 0, color: "#a855f7" };
+        catMap["Аудиокниги"].min += mins;
+      }
+    }
+  }
+
+  const dailyKeys = Object.keys(state.daily).sort();
+  let stepsSum = 0, stepsDays = 0;
+  let habTotal = 0, habYes = 0;
+  const weightPoints = [];
+  const bestStreaks = {};
+  const curStreaks = {};
+  state.habitDefs.forEach(h => { bestStreaks[h.id] = 0; curStreaks[h.id] = 0; });
+
+  for (let i = 0; i < dailyKeys.length; i++) {
+    const dk = dailyKeys[i];
+    const d = state.daily[dk];
+    if (d.weight != null && !isNaN(d.weight)) weightPoints.push({ date: dk, val: d.weight });
+    if (heatMap[dk]) {
+      heatMap[dk].steps = d.steps || 0;
+      if (d.steps >= state.settings.stepsGoal) heatMap[dk].score += 60;
+    }
+
+    for (let j = 0; j < state.habitDefs.length; j++) {
+      const hid = state.habitDefs[j].id;
+      const st = d.habits?.[hid]?.status;
+      if (st === "yes") {
+        curStreaks[hid]++;
+        if (curStreaks[hid] > bestStreaks[hid]) bestStreaks[hid] = curStreaks[hid];
+      } else if (st === "no") {
+        curStreaks[hid] = 0;
+      }
+    }
+
+    if (inPer(dk)) {
+      if (d.steps != null && d.steps > 0) { stepsSum += d.steps; stepsDays++; }
+      for (let j = 0; j < state.habitDefs.length; j++) {
+        const st = d.habits?.[state.habitDefs[j].id]?.status;
+        if (st === "yes" || st === "no") {
+          habTotal++;
+          if (st === "yes") habYes++;
+        }
+      }
+    }
+  }
+
+  const goalPct = Math.min(100, Math.round((todayFocusMin / Math.max(1, state.settings.dailyGoalMin)) * 100));
+  const totalH = totalAllMin / 60;
+  const rank = totalH >= 200 ? "Архитектор" : totalH >= 80 ? "Мастер" : totalH >= 30 ? "Стратег" : totalH >= 10 ? "Практик" : "Новичок";
+  document.getElementById("stats-rank-card").innerHTML = `
+    <div class="row-between">
+      <div><div class="label-caps">Ранг дисциплины</div><div style="font-size:18px;font-weight:700;margin-top:2px">${rank}</div></div>
+      <span class="pill pill-dw mono">${todayFocusMin} / ${state.settings.dailyGoalMin} мин</span>
+    </div>
+    <div class="prog-track"><div class="prog-fill" style="width:${goalPct}%;background:var(--green)"></div></div>
+  `;
+
+  const avgSteps = stepsDays > 0 ? Math.round(stepsSum / stepsDays) : 0;
+  const habPct = habTotal > 0 ? Math.round((habYes / habTotal) * 100) : 0;
+
+  document.getElementById("stats-kpi-grid").innerHTML = `
+    <div class="card">
+      <div class="dim">Фокус (DW + П)</div>
+      <div class="mono" style="font-size:19px;font-weight:700;margin-top:4px">${fmtMin(dwMin + swMin)}</div>
+      <div class="dim mono">DW ${fmtMin(dwMin)} · П ${fmtMin(swMin)}</div>
+    </div>
+    <div class="card">
+      <div class="dim">Прочитано</div>
+      <div class="mono" style="font-size:19px;font-weight:700;color:var(--sky);margin-top:4px">${pPages.toLocaleString("ru-RU")} стр.</div>
+      <div class="dim mono">${fmtMin(pMin)} · Аудио ${fmtMin(aMin)}</div>
+    </div>
+    <div class="card">
+      <div class="dim">Шаги (${stepsDays} дн.)</div>
+      <div class="mono" style="font-size:18px;font-weight:700;color:var(--green);margin-top:4px">${avgSteps.toLocaleString("ru-RU")}/д</div>
+      <div class="dim mono">Всего: ${stepsSum.toLocaleString("ru-RU")}</div>
+    </div>
+    <button type="button" class="card card-btn" onclick="openDisciplineModal()">
+      <div class="row-between">
+        <span class="dim">Дисциплина</span>
+        <span class="dim" style="font-size:14px;line-height:1">›</span>
+      </div>
+      <div class="mono" style="font-size:19px;font-weight:700;margin-top:4px;color:${habPct >= 80 ? "var(--green)" : "var(--text)"}">${habPct}%</div>
+      <div class="dim truncate">Серии (${state.habitDefs.length}) · открыть</div>
+    </button>
+  `;
+
+  const wPts = weightPoints.slice(-30);
+  const wCard = document.getElementById("stats-weight-card");
+  if (wPts.length >= 2) {
+    const vals = wPts.map(x => x.val);
+    const minW = Math.min(...vals), maxW = Math.max(...vals);
+    const span = Math.max(0.5, maxW - minW);
+    const W = 320, H = 76, pad = 8;
+    const ptsStr = wPts.map((pt, i) => {
+      const x = pad + (i / (wPts.length - 1)) * (W - pad * 2);
+      const y = H - pad - ((pt.val - minW) / span) * (H - pad * 2);
+      return `${x.toFixed(1)},${y.toFixed(1)}`;
+    }).join(" ");
+    wCard.classList.remove("hidden");
+    wCard.innerHTML = `
+      <div class="row-between">
+        <span class="label-caps">Динамика веса (посл. ${wPts.length} замеров)</span>
+        <span class="mono" style="font-size:13px;color:var(--green)"><strong>${vals[vals.length - 1]} кг</strong></span>
+      </div>
+      <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:76px;display:block">
+        <polyline fill="none" stroke="#22c55e" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="${ptsStr}" />
+      </svg>
+      <div class="row-between dim mono">
+        <span>Мин: ${minW} кг</span>
+        <span>${wPts[0].date} → ${wPts[wPts.length - 1].date}</span>
+        <span>Макс: ${maxW} кг</span>
+      </div>
+    `;
+  } else {
+    wCard.classList.add("hidden");
+  }
+
+  const cats = Object.entries(catMap).sort((a, b) => b[1].min - a[1].min);
+  const grandMin = cats.reduce((a, [, v]) => a + v.min, 0);
+  const r = 42, circ = 2 * Math.PI * r;
+  let off = 0;
+  const segs = cats.map(([, v]) => {
+    const len = grandMin > 0 ? (v.min / grandMin) * circ : 0;
+    const svg = `<circle cx="55" cy="55" r="${r}" fill="none" stroke="${v.color}" stroke-width="14" stroke-dasharray="${len} ${circ}" stroke-dashoffset="${-off}" transform="rotate(-90 55 55)"/>`;
+    off += len;
+    return svg;
+  }).join("");
+
+  document.getElementById("stats-donut-card").innerHTML = `
+    <span class="label-caps">Распределение времени</span>
+    <div class="row" style="gap:14px">
+      <svg width="110" height="110" viewBox="0 0 110 110" style="flex-shrink:0">
+        <circle cx="55" cy="55" r="${r}" fill="none" stroke="var(--elev)" stroke-width="14"/>
+        ${segs}
+        <text x="55" y="59" text-anchor="middle" fill="var(--text)" font-size="13" font-weight="700" class="mono">${fmtMin(grandMin)}</text>
+      </svg>
+      <div class="stack-sm flex-1" style="min-width:0">
+        ${cats.length ? cats.map(([name, v]) => `
+          <div class="row-between" style="font-size:12px">
+            <div class="row flex-1" style="min-width:0"><span style="width:8px;height:8px;border-radius:50%;background:${v.color};flex-shrink:0"></span><span class="truncate">${esc(name)}</span></div>
+            <span class="mono muted">${fmtMin(v.min)}</span>
+          </div>
+        `).join("") : `<div class="dim">Нет данных за период</div>`}
+      </div>
+    </div>
+  `;
+
+  const d7Arr = Object.entries(day7Map);
+  const max7 = Math.max(60, ...d7Arr.map(([, v]) => v.dw + v.sw + v.p + v.a));
+
+  if (ui.selected7dDate === null || (ui.selected7dDate !== "" && !day7Map[ui.selected7dDate])) {
+    const activeDays = d7Arr.filter(([, v]) => (v.dw + v.sw + v.p + v.a) > 0);
+    ui.selected7dDate = activeDays.length ? activeDays[activeDays.length - 1][0] : tStr;
+  }
+
+  let detail7dHtml = "";
+  if (ui.selected7dDate && day7Map[ui.selected7dDate]) {
+    const sel = day7Map[ui.selected7dDate];
+    const selTotal = sel.dw + sel.sw + sel.p + sel.a;
+    const catList = Object.entries(sel.cats).sort((a, b) => b[1] - a[1]);
+    detail7dHtml = `
+      <div class="bar-detail-panel stack-sm">
+        <div class="row-between">
+          <div>
+            <div class="dim">${formatDateRu(ui.selected7dDate)} · ${getWeekdayShort(ui.selected7dDate)}</div>
+            <div class="mono" style="font-size:20px;font-weight:700;margin-top:2px">${fmtMinLong(selTotal)}</div>
+          </div>
+          <button type="button" class="icon-btn sm" data-close-7d="1" aria-label="Закрыть детали">×</button>
+        </div>
+        <div class="grid-2" style="font-size:12px;gap:6px">
+          <div class="row-between sub-box" style="padding:6px 8px"><span><b style="color:var(--green)">●</b> Deep Work</span><strong class="mono">${fmtMin(sel.dw)}</strong></div>
+          <div class="row-between sub-box" style="padding:6px 8px"><span><b style="color:var(--amber)">●</b> Поверхн.</span><strong class="mono">${fmtMin(sel.sw)}</strong></div>
+          <div class="row-between sub-box" style="padding:6px 8px"><span><b style="color:var(--sky)">●</b> Книги</span><strong class="mono">${fmtMin(sel.p)}${sel.pPages ? ` (${sel.pPages}с)` : ""}</strong></div>
+          <div class="row-between sub-box" style="padding:6px 8px"><span><b style="color:var(--purple)">●</b> Аудио</span><strong class="mono">${fmtMin(sel.a)}</strong></div>
+        </div>
+        ${catList.length ? `
+          <div class="row-wrap" style="margin-top:2px">
+            ${catList.map(([cName, cMin]) => `<span class="pill pill-neutral">${esc(cName)}: <b class="mono">${fmtMin(cMin)}</b></span>`).join("")}
+          </div>
+        ` : `<div class="dim">За этот день сессий работы не зафиксировано</div>`}
+      </div>
+    `;
+  }
+
+  document.getElementById("stats-7d-card").innerHTML = `
+    <div class="row-between">
+      <span class="label-caps">Активность за 7 дней</span>
+      <div class="row" style="gap:8px;font-size:10px;color:var(--text-3)">
+        <span><b style="color:var(--green)">●</b> DW</span>
+        <span><b style="color:var(--amber)">●</b> П</span>
+        <span><b style="color:var(--sky)">●</b> Книги</span>
+        <span><b style="color:var(--purple)">●</b> Аудио</span>
+      </div>
+    </div>
+    <div class="bars-7d-grid">
+      ${d7Arr.map(([ds, v]) => {
+        const tot = v.dw + v.sw + v.p + v.a;
+        const isSel = ui.selected7dDate === ds;
+        return `
+          <button type="button" class="bar-col ${isSel ? "selected" : ""}" data-date="${ds}">
+            <span class="bar-top-lbl mono">${fmtBarTop(tot)}</span>
+            <div class="bar-stack-track">
+              <div style="height:${(v.dw / max7) * 86}px;background:var(--green)"></div>
+              <div style="height:${(v.sw / max7) * 86}px;background:var(--amber)"></div>
+              <div style="height:${(v.p / max7) * 86}px;background:var(--sky)"></div>
+              <div style="height:${(v.a / max7) * 86}px;background:var(--purple)"></div>
+            </div>
+            <span class="bar-day-lbl mono">${getWeekdayShort(ds)}<br>${ds.slice(8)}</span>
+          </button>
+        `;
+      }).join("")}
+    </div>
+    <div class="dim" style="text-align:center">Нажми на столбец дня для деталей</div>
+    ${detail7dHtml}
+  `;
+
+  const hCells = Object.entries(heatMap).map(([ds, hm]) => {
+    const lvl = hm.score >= 180 ? "l4" : hm.score >= 90 ? "l3" : hm.score >= 30 ? "l2" : hm.score > 0 ? "l1" : "";
+    const isSel = ui.selectedHeatDate === ds;
+    return `<button type="button" class="heat-cell ${lvl} ${isSel ? "selected" : ""}" data-heat-date="${ds}" title="${ds}"></button>`;
+  }).join("");
+
+  let heatDetailHtml = "";
+  if (ui.selectedHeatDate && heatMap[ui.selectedHeatDate]) {
+    const hm = heatMap[ui.selectedHeatDate];
+    heatDetailHtml = `
+      <div class="bar-detail-panel row-between" style="padding:10px 12px">
+        <div class="stack-sm" style="gap:2px">
+          <div style="font-size:12px;font-weight:700">${formatDateRu(ui.selectedHeatDate)} (${getWeekdayShort(ui.selectedHeatDate)})</div>
+          <div class="dim mono">Фокус/чтение: ${fmtMin(hm.focusMin + hm.readMin)} · Стр: ${hm.pages} · Шаги: ${hm.steps.toLocaleString("ru-RU")}</div>
+        </div>
+        <button type="button" class="icon-btn sm" data-close-heat="1" aria-label="Закрыть">×</button>
+      </div>
+    `;
+  }
+
+  document.getElementById("stats-heatmap-card").innerHTML = `
+    <div class="row-between">
+      <span class="label-caps">Активность за 28 дней</span>
+      <span class="dim">Тапни по ячейке</span>
+    </div>
+    <div class="heatmap-grid">${hCells}</div>
+    ${heatDetailHtml}
+  `;
+
+  const allTasks = [];
+  state.blocks.forEach(b => {
+    if (ui.statsTaskFilter !== "all" && ui.statsTaskFilter !== b.id) return;
+    b.tasks.forEach(t => {
+      const perMin = ui.statsPeriod === "all"
+        ? Math.max(Math.round((t.spentSec || 0) / 60), taskPeriodMap[t.id] || 0)
+        : (taskPeriodMap[t.id] || 0);
+      allTasks.push({ color: b.color, perMin, ...t });
+    });
+  });
+  allTasks.sort((a, b) => b.perMin - a.perMin);
+
+  document.getElementById("stats-tasks-card").innerHTML = `
+    <div class="row-between">
+      <span class="label-caps">Время по задачам</span>
+      <select style="width:auto;padding:5px 8px;font-size:12px!important" onchange="ui.statsTaskFilter=this.value;renderStats()">
+        <option value="all" ${ui.statsTaskFilter === "all" ? "selected" : ""}>Все области</option>
+        ${state.blocks.map(b => `<option value="${b.id}" ${ui.statsTaskFilter === b.id ? "selected" : ""}>${esc(b.name)}</option>`).join("")}
+      </select>
+    </div>
+    <div class="stack-sm">
+      ${allTasks.length ? allTasks.map(t => `
+        <div class="row-between sub-box" style="padding:8px 10px">
+          <div class="row flex-1" style="min-width:0">
+            <span style="width:6px;height:6px;border-radius:50%;background:${t.color};flex-shrink:0"></span>
+            <span class="pill ${t.mode === "dw" ? "pill-dw" : "pill-sw"}">${t.mode === "dw" ? "DW" : "П"}</span>
+            <span class="truncate" style="font-size:13px">${esc(t.title)}</span>
+          </div>
+          <span class="mono muted" style="flex-shrink:0">${fmtMin(t.perMin)}</span>
+        </div>
+      `).join("") : `<div class="dim">Нет задач</div>`}
+    </div>
+  `;
+
+  document.getElementById("stats-log-card").innerHTML = `
+    <div class="row-between">
+      <span class="label-caps">Журнал сессий (посл. ${filteredSessions.length})</span>
+      <span class="dim mono">Всего: ${state.sessions.length}</span>
+    </div>
+    <div class="stack-sm">
+      ${filteredSessions.map(s => `
+        <div class="row-between sub-box" style="padding:8px 10px">
+          <div class="flex-1" style="min-width:0">
+            <div class="row" style="gap:6px">
+              ${s.type === "work"
+                ? `<span class="pill ${s.mode === "dw" ? "pill-dw" : "pill-sw"}">${s.mode === "dw" ? "DW" : "П"}</span>`
+                : `<span class="pill pill-neutral">${s.type === "print" ? "📖" : "🎧"}</span>`}
+              <span class="truncate" style="font-size:13px;font-weight:500">${esc(s.taskTitle || s.categoryName)}</span>
+            </div>
+            <div class="dim mono">${s.date} · ${fmtMin(s.minutes)}${s.pages ? ` · +${s.pages} стр.` : ""}</div>
+          </div>
+          <button class="icon-btn sm" style="width:24px;height:24px;border:none;background:transparent" onclick="deleteSession('${s.id}')">×</button>
+        </div>
+      `).join("") || `<div class="dim">Сессий пока нет</div>`}
+    </div>
+  `;
+}
+
+// ============================================================
+// 11. SETTINGS, JSON BACKUP & DEMO DATA
+// ============================================================
+function openSettingsModal() {
+  const s = state.settings;
+  openModal(`
+    <div class="row-between">
+      <div style="font-size:16px;font-weight:700">Настройки и Бэкап</div>
+      <button class="icon-btn sm" onclick="closeModal()">×</button>
+    </div>
+
+    <div class="label-caps">Дневные цели</div>
+    <div class="grid-2">
+      <div class="stack-sm" style="gap:3px"><label class="dim">Фокус (мин)</label><input id="set-goal" type="number" value="${s.dailyGoalMin}"></div>
+      <div class="stack-sm" style="gap:3px"><label class="dim">Шаги</label><input id="set-steps" type="number" step="500" value="${s.stepsGoal}"></div>
+      <div class="stack-sm" style="gap:3px"><label class="dim">Калории</label><input id="set-kcal" type="number" value="${s.kcalGoal}"></div>
+      <div class="stack-sm" style="gap:3px"><label class="dim">Вода (мл)</label><input id="set-water" type="number" step="100" value="${s.waterGoalMl}"></div>
+      <div class="stack-sm" style="gap:3px"><label class="dim">Белки (г)</label><input id="set-p" type="number" value="${s.proteinGoal}"></div>
+      <div class="stack-sm" style="gap:3px"><label class="dim">Жиры (г)</label><input id="set-f" type="number" value="${s.fatGoal}"></div>
+      <div class="stack-sm" style="gap:3px"><label class="dim">Углеводы (г)</label><input id="set-c" type="number" value="${s.carbGoal}"></div>
+      <div class="stack-sm" style="gap:3px"><label class="dim">Страницы/день</label><input id="set-pages" type="number" value="${s.pagesGoal || 15}"></div>
+    </div>
+    <button class="btn green full" onclick="saveSettingsModal()">Сохранить цели</button>
+
+    <div class="divider"></div>
+    <div class="label-caps">Резервная копия (JSON)</div>
+    <div class="grid-2">
+      <button class="btn sm" onclick="exportBackup()">⬇ Экспорт JSON</button>
+      <label class="btn sm" style="cursor:pointer">
+        ⬆ Импорт JSON
+        <input type="file" accept=".json,application/json" style="display:none" onchange="handleImportBackup(this)">
+      </label>
+    </div>
+
+    <div class="divider"></div>
+    <div class="grid-2">
+      <button class="btn sm" onclick="toggleDemoData()">${ui.demoLoaded ? "Убрать демо" : "✨ Демо-данные"}</button>
+      <button class="btn sm red-soft" onclick="askResetAll()">Сбросить всё</button>
+    </div>
+  `);
+}
+
+function saveSettingsModal() {
+  state.settings.dailyGoalMin = Math.max(15, parseInt(document.getElementById("set-goal").value, 10) || 180);
+  state.settings.stepsGoal = Math.max(1000, parseInt(document.getElementById("set-steps").value, 10) || 15000);
+  state.settings.kcalGoal = Math.max(500, parseInt(document.getElementById("set-kcal").value, 10) || 2380);
+  state.settings.waterGoalMl = Math.max(500, parseInt(document.getElementById("set-water").value, 10) || 3000);
+  state.settings.proteinGoal = Math.max(20, parseInt(document.getElementById("set-p").value, 10) || 160);
+  state.settings.fatGoal = Math.max(10, parseInt(document.getElementById("set-f").value, 10) || 70);
+  state.settings.carbGoal = Math.max(10, parseInt(document.getElementById("set-c").value, 10) || 270);
+  state.settings.pagesGoal = Math.max(1, parseInt(document.getElementById("set-pages").value, 10) || 15);
+  saveState();
+  closeModal();
+  renderAllVisible();
+  showToast("Цели обновлены");
+}
+
+function exportBackup() {
+  try {
+    const json = JSON.stringify(state, null, 2);
+    const blob = new Blob([json], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `control-panel-backup-${todayStr()}.json`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    showToast("Бэкап скачан", a.download);
+  } catch (e) {
+    showToast("Ошибка экспорта", String(e));
+  }
+}
+
+function handleImportBackup(input) {
+  const file = input.files && input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const parsed = JSON.parse(reader.result);
+      if (!parsed || typeof parsed !== "object" || (!parsed.daily && !parsed.blocks && !parsed.sessions)) {
+        showToast("Неверный формат файла", "Нужен JSON-бэкап Control Panel.");
+        return;
+      }
+      if (runningTimer) { runningTimer = null; saveRunningTimer(); }
+      state = normalizeState(parsed);
+      ui.demoLoaded = false;
+      saveState();
+
+      const daysCount = Object.keys(state.daily).length;
+      const totalPages = state.sessions.reduce((a, s) => a + (s.pages || 0), 0);
+      const totalSteps = Object.values(state.daily).reduce((a, d) => a + (d.steps || 0), 0);
+      closeModal();
+      renderAllVisible();
+      showToast(
+        "Импорт завершён!",
+        `Дней: ${daysCount} · Стр: ${totalPages.toLocaleString("ru-RU")} · Шагов: ${totalSteps.toLocaleString("ru-RU")}`,
+        5000
+      );
+    } catch (e) {
+      showToast("Ошибка чтения JSON", "Файл повреждён или имеет неверный синтаксис.");
+    }
+  };
+  reader.readAsText(file);
+  input.value = "";
+}
+
+function toggleDemoData() {
+  if (ui.demoLoaded && preDemoBackup) {
+    state = normalizeState(preDemoBackup);
+    preDemoBackup = null;
+    ui.demoLoaded = false;
+    saveState();
+    closeModal();
+    renderAllVisible();
+    showToast("Демо-данные убраны", "Восстановлено исходное состояние.");
+    return;
+  }
+
+  preDemoBackup = JSON.parse(JSON.stringify(state));
+  const tStr = todayStr();
+  const demoSessions = [];
+  const demoDaily = { ...state.daily };
+
+  for (let i = 13; i >= 0; i--) {
+    const ds = shiftDate(tStr, -i);
+    const b1 = state.blocks[i % state.blocks.length];
+    const b2 = state.blocks[(i + 1) % state.blocks.length];
+    const t1 = b1.tasks[0];
+    const t2 = b2.tasks[1] || b2.tasks[0];
+
+    const m1 = 55 + ((i * 19) % 50);
+    const m2 = 30 + ((i * 13) % 35);
+    const pm = 25 + ((i * 7) % 25);
+    const pages = 14 + ((i * 5) % 24);
+    const am = (i % 2 === 0) ? 35 : 20;
+
+    demoSessions.unshift(
+      { id: uid("ds"), date: ds, type: "work", mode: "dw", categoryId: b1.id, categoryName: b1.name, taskId: t1?.id || null, taskTitle: t1?.title || b1.name, minutes: m1, pages: 0 },
+      { id: uid("ds"), date: ds, type: "work", mode: "sw", categoryId: b2.id, categoryName: b2.name, taskId: t2?.id || null, taskTitle: t2?.title || b2.name, minutes: m2, pages: 0 },
+      { id: uid("ds"), date: ds, type: "print", mode: "sw", categoryId: "bk1", categoryName: "Печатные книги", taskId: null, taskTitle: "Разумный инвестор", minutes: pm, pages },
+      { id: uid("ds"), date: ds, type: "audio", mode: "sw", categoryId: "bk2", categoryName: "Аудиокниги", taskId: null, taskTitle: "Наедине с собой", minutes: am, pages: 0 }
+    );
+
+    demoDaily[ds] = {
+      sleepStart: "23:45", sleepEnd: "07:35", energy: 7 + (i % 3),
+      weight: +(71.4 - (13 - i) * 0.08 + ((i % 3) - 1) * 0.15).toFixed(1),
+      steps: 13500 + ((i * 1370) % 6200),
+      waist: null, bodyFat: null, muscle: null,
+      waterMl: 2750 + (i % 2) * 250,
+      workout: i % 3 === 0 ? "Жим 63x11x4, Спина 59x12x4" : "",
+      habits: {
+        h_reels: { status: i === 4 ? "no" : "yes", trigger: i === 4 ? "усталость" : "" }
+      },
+      meals: { breakfast: [], lunch: [], dinner: [], snack: [] }
+    };
+  }
+
+  state.sessions = demoSessions;
+  state.daily = demoDaily;
+  ui.demoLoaded = true;
+  ui.selected7dDate = tStr;
+  saveState();
+  closeModal();
+  switchTab("stats");
+  showToast("Демо-данные загружены", "Тапай по столбцам 7-дневного графика и ячейкам карты!");
+}
+
+function askResetAll() {
+  openConfirmModal("Сбросить всё приложение?", "Все локальные записи, задачи, книги и статистика будут удалены. Сначала лучше сделать Экспорт JSON.", "Сбросить всё", () => {
+    runningTimer = null;
+    saveRunningTimer();
+    state = createDefaultState();
+    ui.demoLoaded = false;
+    ui.selected7dDate = null;
+    ui.selectedHeatDate = null;
+    saveState();
+    renderAllVisible();
+    showToast("Приложение сброшено");
+  });
+}
+
+// ============================================================
+// 12. NAVIGATION & BOOTSTRAP
+// ============================================================
+function switchTab(tab) {
+  ui.tab = tab;
+  ["cycle", "books", "body", "food", "stats"].forEach(t => {
+    document.getElementById("tab-" + t).classList.toggle("hidden", t !== tab);
+    document.getElementById("nav-" + t).classList.toggle("active", t === tab);
+  });
+  renderAllVisible();
+  window.scrollTo(0, 0);
+}
+
+function renderAllVisible() {
+  if (ui.tab === "cycle") renderCycle();
+  else if (ui.tab === "books") renderBooks();
+  else if (ui.tab === "body") renderBody();
+  else if (ui.tab === "food") renderFood();
+  else if (ui.tab === "stats") renderStats();
+  updateLiveTimerUI();
+}
+
+window.addEventListener("DOMContentLoaded", () => {
+  document.getElementById("stats-7d-card").addEventListener("click", (e) => {
+    const closeBtn = e.target.closest("[data-close-7d]");
+    if (closeBtn) {
+      ui.selected7dDate = "";
+      renderStats();
+      return;
+    }
+    const col = e.target.closest(".bar-col[data-date]");
+    if (col) {
+      ui.selected7dDate = col.getAttribute("data-date");
+      renderStats();
+    }
+  });
+
+  document.getElementById("stats-heatmap-card").addEventListener("click", (e) => {
+    const closeBtn = e.target.closest("[data-close-heat]");
+    if (closeBtn) {
+      ui.selectedHeatDate = null;
+      renderStats();
+      return;
+    }
+    const cell = e.target.closest(".heat-cell[data-heat-date]");
+    if (cell) {
+      const ds = cell.getAttribute("data-heat-date");
+      ui.selectedHeatDate = ui.selectedHeatDate === ds ? null : ds;
+      renderStats();
+    }
+  });
+
+  switchTab("cycle");
+  setInterval(updateLiveTimerUI, 500);
+});
+
+if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+  navigator.serviceWorker.register("./sw.js").catch(() => {});
+}
+</script>
+</body>
+</html>
